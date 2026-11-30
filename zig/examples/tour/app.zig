@@ -49,7 +49,7 @@ const keys = [n_pages][]const u8{
     "W: append  D: delete count.txt",
     "drag: draw  type  BS: clear",
     "arrows: pages  q: quit",
-    "C: copy to the clipboard",
+    "C: clipboard  U: try UART2",
 };
 const scale = [_]i32{ 262, 294, 330, 349, 392, 440, 494, 523 };
 const sprite_files = [4][]const u8{ "enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b" };
@@ -112,6 +112,9 @@ const Tour = struct {
     voice: []const u8 = "-",
     // files
     file_last: []const u8 = "-",
+    // UART2 (U on page 10)
+    uart: []const u8 = "-",
+    uart_refuse: []const u8 = "",
     // input
     pen: bool = false,
     n_pts: usize = 0,
@@ -155,7 +158,7 @@ const Tour = struct {
             .files => self.drawFiles(),
             .input => self.drawInput(),
             .system => self.drawSystem(),
-            .system_plus => drawSystemPlus(),
+            .system_plus => drawSystemPlus(self),
         }
         text(4, h - 10, keys[p], ink_sub);
         g.present();
@@ -228,6 +231,9 @@ const Tour = struct {
         var buf: [64]u8 = undefined;
         text(80, y0 + 20, line(&buf, "id {d}", .{img.id}), ink);
         text(80, y0 + 32, line(&buf, "{d}x{d} px, x2", .{ img.width, img.height }), ink);
+        var file: []const u8 = "-";
+        if (g.pictureInfo(picture)) |info| file = line(&buf, "{d} B, {s}", .{ info.bytes, pictureFormat(info.format) });
+        text(80, y0 + 44, file, ink);
     }
 
     // ---- page 4: sprites
@@ -311,13 +317,14 @@ const Tour = struct {
             text(6, y0 + 20, "no tiles", c_red);
             return;
         };
-        text(6, y0 + 4, "draw_tile: one tile per call", ink_sub);
+        text(6, y0 + 4, "draw_tile, x2: draw_tile_scaled", ink_sub);
         g.fillRect(6, y0 + 16, 72, 36, c_panel);
         var i: i32 = 0;
         while (i < 8) : (i += 1) tile(sheet, i, 8 + 18 * @mod(i, 4), y0 + 18 + 18 * @divTrunc(i, 4));
         text(86, y0 + 18, "tilesheet.png", ink);
         text(86, y0 + 30, "64x32 px, 8 tiles", ink);
         text(86, y0 + 42, "a 12x4 map below", ink);
+        g.drawTileScaled(sheet, 0, 0, 16, 16, 192, y0 + 16, 2);
         g.fillRect(18, y0 + 58, 192, 64, c_sky);
         for (tile_map, 0..) |cells, r| {
             for (cells, 0..) |c, col| {
@@ -638,6 +645,8 @@ const Tour = struct {
             },
             .system_plus => if (sc == 0x06) { // C
                 _ = fmrb.app.setClipboard("copied by the tour");
+            } else if (sc == 0x18) { // U
+                tryUart(self);
             },
             else => {},
         }
@@ -756,7 +765,37 @@ fn sysY(i: i32) i32 {
     return y0 + 6 + i * 11;
 }
 
-fn drawSystemPlus() void {
+/// Names a picture_info format.
+fn pictureFormat(f: i32) []const u8 {
+    return switch (f) {
+        fmrb.picture_png => "PNG",
+        fmrb.picture_bmp => "BMP",
+        else => "?",
+    };
+}
+
+/// Opens UART2 on pins 47 (TX) and 48 (RX), sends a line and reads it back
+/// (the sim's UART is a loopback), then closes it; when it does not open,
+/// the reason is kept to be shown.
+fn tryUart(self: *Tour) void {
+    switch (fmrb.Uart.open(2, 47, 48, 115200)) {
+        .refused => |why| {
+            self.uart = "refused";
+            self.uart_refuse = why.text();
+        },
+        .uart => |u| {
+            _ = u.write("tour\n");
+            var buf: [32]u8 = undefined;
+            const got = u.readLine(&buf);
+            self.uart = if (got != null and std.mem.eql(u8, got.?, "tour\n")) "echo tour" else "sent, no echo";
+            _ = u.close();
+        },
+    }
+    var buf: [64]u8 = undefined;
+    fmrb.logInfo(line(&buf, "tour: UART2 {s}", .{self.uart}));
+}
+
+fn drawSystemPlus(self: *const Tour) void {
     var clip_buf: [24]u8 = undefined;
     const clip = fmrb.app.clipboard(&clip_buf, 20);
     const first = clip[0 .. std.mem.indexOfScalar(u8, clip, '\n') orelse clip.len];
@@ -777,6 +816,23 @@ fn drawSystemPlus() void {
     if (fmrb.app.gfxStats()) |s| v[5] = line(&bufs[6], "{d}", .{s.presents});
     const labels = [_][]const u8{ "memory", "binary", "hooks", "last hook", "wasm apps", "frames" };
     for (labels, v, 0..) |label, value, i| row(6, 70, sysY(@as(i32, @intCast(i)) + 3), label, value);
+    var units_buf: [32]u8 = undefined;
+    var n: usize = 0;
+    const mask = fmrb.Uart.unitMask();
+    var u: u5 = 0;
+    while (u < 10) : (u += 1) {
+        if (mask & (@as(i32, 1) << u) != 0) {
+            if (n > 0) {
+                units_buf[n] = ' ';
+                n += 1;
+            }
+            units_buf[n] = '0' + @as(u8, u); // units are 1 digit (at most 4)
+            n += 1;
+        }
+    }
+    row(6, 70, sysY(9), "uart units", if (n == 0) "none" else units_buf[0..n]);
+    row(6, 70, sysY(10), "UART2", self.uart);
+    if (std.mem.eql(u8, self.uart, "refused")) text(6, sysY(11), self.uart_refuse, ink_sub);
 }
 
 comptime {

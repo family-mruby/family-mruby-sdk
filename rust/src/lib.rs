@@ -554,6 +554,24 @@ pub struct SpriteImage {
     pub height: i32,
 }
 
+/// What [`Gfx::picture_info`] reads from the head of a picture file.
+#[derive(Clone, Copy, Default)]
+pub struct PictureInfo {
+    pub width: i32,
+    pub height: i32,
+    /// [`PICTURE_PNG`] or [`PICTURE_BMP`].
+    pub format: i32,
+    /// The file's size.
+    pub bytes: u32,
+    /// When it was written (0 on a file system that keeps no time).
+    pub mtime: u32,
+}
+
+/// Picture file formats ([`PictureInfo::format`]).
+pub const PICTURE_PNG: i32 = 1;
+/// An 8-bit (RGB332) BMP.
+pub const PICTURE_BMP: i32 = 2;
+
 /// A placed sprite (SpriteInstance in Ruby): one or more sprite images (the
 /// frames of a flip book) at a position, drawn over the canvas at each
 /// present.
@@ -734,10 +752,265 @@ impl Gfx {
     pub fn draw_tile(self, sheet: &SpriteImage, sx: i32, sy: i32, w: i32, h: i32, x: i32, y: i32) {
         unsafe { raw::gfx_draw_tile_raw(self.0, sheet.id, sx, sy, w, h, x, y) };
     }
+    /// draw_tile drawn larger or smaller: a scale of 2 to 32 turns each
+    /// pixel into a scale x scale block, -2 to -32 draws 1/|scale| of the
+    /// size (1, 0 and -1 are as is).
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_tile_scaled(self, sheet: &SpriteImage, sx: i32, sy: i32, w: i32, h: i32, x: i32, y: i32, scale: i32) {
+        unsafe { raw::gfx_draw_tile_scaled_raw(self.0, sheet.id, sx, sy, w, h, x, y, scale, 0, 0, 0, 0) };
+    }
+    /// draw_tile_scaled kept inside a rectangle of the area (none when
+    /// clip_w or clip_h is 0).
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_tile_scaled_clip(
+        self,
+        sheet: &SpriteImage,
+        sx: i32,
+        sy: i32,
+        w: i32,
+        h: i32,
+        x: i32,
+        y: i32,
+        scale: i32,
+        clip: (i32, i32, i32, i32),
+    ) {
+        unsafe {
+            raw::gfx_draw_tile_scaled_raw(
+                self.0, sheet.id, sx, sy, w, h, x, y, scale, clip.0, clip.1, clip.2, clip.3,
+            )
+        };
+    }
+    /// Writes RGB332 pixels (w * h bytes, top row first) into img from its
+    /// (x, y); what falls outside it is dropped. Up to 65,536 pixels a
+    /// call. It travels with the drawing commands, so a draw_tile asked for
+    /// earlier still draws the image as it was.
+    pub fn write_sprite_image(self, img: &SpriteImage, x: i32, y: i32, w: i32, h: i32, pixels: &[u8]) -> bool {
+        unsafe { raw::gfx_write_sprite_image(self.0, img.id, x, y, w, h, pixels.as_ptr(), pixels.len() as i32) >= 0 }
+    }
+    /// Reads the size of a PNG or an 8-bit BMP without decoding it; the file
+    /// is the app's own (it need not have been sent with sync_file). None
+    /// when it is not there or cannot be read.
+    pub fn picture_info(self, path: &str) -> Option<PictureInfo> {
+        let (p, n) = ptr(path);
+        let mut r = raw::GfxPictureInfo::default();
+        if unsafe { raw::gfx_picture_info(self.0, p, n, &mut r) } != 1 {
+            return None;
+        }
+        let (width, height, format, bytes, mtime) = (r.width, r.height, r.format, r.bytes, r.mtime);
+        Some(PictureInfo {
+            width: width as i32,
+            height: height as i32,
+            format: format as i32,
+            bytes,
+            mtime,
+        })
+    }
 
     /// Shows what was drawn, at the window's place.
     pub fn present(self) {
         unsafe { raw::gfx_present_raw(self.0, 0, 0, 0) };
+    }
+}
+
+// ---- FmrbUart (UART in Ruby: a serial port on the board's pins)
+
+/// An open UART, known by its unit number (UART1 is 1). Reading never
+/// waits: what has not arrived yet reads as nothing, so read in every
+/// on_update. Writing waits until the bytes are on their way. The firmware
+/// closes an app's UARTs when it ends. The units and pins an app may use
+/// depend on the board; the browser build has no UART.
+#[derive(Clone, Copy)]
+pub struct Uart(pub i32);
+
+/// Parity ([`Uart::open_with`]'s and [`Uart::set_format`]'s parity).
+pub const UART_PARITY_NONE: i32 = 0;
+pub const UART_PARITY_EVEN: i32 = 1;
+pub const UART_PARITY_ODD: i32 = 2;
+
+/// The most bytes one boundary call sends; [`Uart::write`] sends longer
+/// data in pieces of it.
+pub const UART_WRITE_MAX: usize = 4096;
+
+/// Why [`Uart::open`] did not open. The low byte is the reason (one of the
+/// `UartRefusal::*` constants), the next one which pin it is about (1 TX,
+/// 2 RX, 0 neither).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct UartRefusal(pub i32);
+
+impl UartRefusal {
+    /// No such unit on this board.
+    pub const NO_UNIT: i32 = 1;
+    /// No such pin on this board.
+    pub const BAD_PIN: i32 = 2;
+    /// Neither TX nor RX given.
+    pub const NO_PINS: i32 = 3;
+    /// TX and RX on one pin.
+    pub const SAME_PIN: i32 = 4;
+    /// The rate is out of 300..5000000.
+    pub const BAD_BAUD: i32 = 5;
+    /// Data bits 5-8, stop bits 1-2, parity 0-2.
+    pub const BAD_FORMAT: i32 = 6;
+    /// The receive buffer: a power of two, 16..16384.
+    pub const BAD_BUFFER: i32 = 7;
+    /// The system's unit (the console, the link to the graphics side).
+    pub const SYSTEM_UNIT: i32 = 8;
+    /// Another app has the unit open.
+    pub const UNIT_IN_USE: i32 = 9;
+    /// The MIDI serial output holds the unit or the pin.
+    pub const MIDI: i32 = 10;
+    /// A pin the system uses.
+    pub const SYSTEM_PIN: i32 = 11;
+    /// A line a chip drives, asked for TX.
+    pub const INPUT_ONLY: i32 = 12;
+    /// Held by another app, or for another use (I2C ...).
+    pub const PIN_IN_USE: i32 = 13;
+    /// The driver did not open (or no memory).
+    pub const FAILED: i32 = 14;
+    /// No UART in this environment (the browser build).
+    pub const UNSUPPORTED: i32 = 15;
+
+    /// The reason, without the pin.
+    pub fn reason(self) -> i32 {
+        self.0 & 255
+    }
+    /// Why, in a few words, as Ruby's exception says it.
+    pub fn text(self) -> &'static str {
+        let tx = self.0 >> 8 == 1;
+        let pin = |t: &'static str, x: &'static str| if tx { t } else { x };
+        match self.reason() {
+            Self::NO_UNIT => "no such UART on this board",
+            Self::BAD_PIN => pin(
+                "TX pin does not exist on this board",
+                "RX pin does not exist on this board",
+            ),
+            Self::NO_PINS => "give a TX pin, an RX pin or both",
+            Self::SAME_PIN => "TX and RX are the same pin",
+            Self::BAD_BAUD => "baudrate must be from 300 to 5000000",
+            Self::BAD_FORMAT => "invalid format (data bits 5-8, stop bits 1 or 2, parity 0-2)",
+            Self::BAD_BUFFER => "rx buffer size must be a power of two from 16 to 16384",
+            Self::SYSTEM_UNIT => "the UART is used by the system",
+            Self::UNIT_IN_USE => "the UART is in use by another app",
+            Self::MIDI if self.0 >> 8 == 0 => "the UART is used by the MIDI serial output",
+            Self::MIDI => pin(
+                "TX pin is used by the MIDI serial output",
+                "RX pin is used by the MIDI serial output",
+            ),
+            Self::SYSTEM_PIN => pin("TX pin is used by the system", "RX pin is used by the system"),
+            Self::INPUT_ONLY => pin("TX pin is input only", "RX pin is input only"),
+            Self::PIN_IN_USE => pin(
+                "TX pin is in use by another app or driver",
+                "RX pin is in use by another app or driver",
+            ),
+            Self::UNSUPPORTED => "not available in this environment",
+            _ => "the UART could not be opened",
+        }
+    }
+}
+
+impl Uart {
+    /// Opens a unit as 8N1 (8 data bits, no parity, 1 stop bit) with a 4 KB
+    /// receive buffer; -1 for a pin that is not used.
+    pub fn open(unit: i32, txd_pin: i32, rxd_pin: i32, baudrate: i32) -> Result<Uart, UartRefusal> {
+        Self::open_with(unit, txd_pin, rxd_pin, baudrate, 8, 1, UART_PARITY_NONE, 0)
+    }
+    /// Opens a unit with every setting: data bits 5-8, stop bits 1 or 2, a
+    /// `UART_PARITY_*` and the receive buffer (a power of two from 16 to
+    /// 16384; 0 is 4096).
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_with(
+        unit: i32,
+        txd_pin: i32,
+        rxd_pin: i32,
+        baudrate: i32,
+        data_bits: i32,
+        stop_bits: i32,
+        parity: i32,
+        rx_buffer_size: i32,
+    ) -> Result<Uart, UartRefusal> {
+        let size = if rx_buffer_size == 0 { 4096 } else { rx_buffer_size };
+        let r = unsafe { raw::uart_open(unit, txd_pin, rxd_pin, baudrate, data_bits, stop_bits, parity, size) };
+        if r != 0 {
+            return Err(UartRefusal(r));
+        }
+        Ok(Uart(unit))
+    }
+    /// The units an app may open on this board, one bit each (bit 2 set:
+    /// UART2).
+    pub fn unit_mask() -> i32 {
+        unsafe { raw::uart_unit_mask() }
+    }
+    /// Takes what has arrived, up to buf.len() bytes; empty when nothing
+    /// has (or the UART is not open).
+    pub fn read<'a>(self, buf: &'a mut [u8]) -> &'a [u8] {
+        let n = unsafe { raw::uart_read(self.0, buf.len() as i32, buf.as_mut_ptr(), buf.len() as i32) };
+        &buf[..(n.max(0) as usize).min(buf.len())]
+    }
+    /// Takes one line with its "\n"; None while no "\n" has arrived. A
+    /// line longer than buf comes in pieces of buf.len() bytes, each
+    /// without the "\n" at its end.
+    pub fn read_line<'a>(self, buf: &'a mut [u8]) -> Option<&'a [u8]> {
+        if buf.is_empty() {
+            return None;
+        }
+        let len = buf.len() as i32;
+        let mut n = unsafe { raw::uart_read_line(self.0, buf.as_mut_ptr(), len) };
+        if n <= 0 {
+            return None;
+        }
+        if n > len {
+            n = unsafe { raw::uart_read(self.0, len, buf.as_mut_ptr(), len) };
+        }
+        (n > 0).then(|| &buf[..(n as usize).min(buf.len())])
+    }
+    /// Sends data, waiting until it is on its way; false when not all of it
+    /// went.
+    pub fn write(self, data: &[u8]) -> bool {
+        for chunk in data.chunks(UART_WRITE_MAX) {
+            if unsafe { raw::uart_write(self.0, chunk.as_ptr(), chunk.len() as i32) } != chunk.len() as i32 {
+                return false;
+            }
+        }
+        true
+    }
+    /// Sends a string (Ruby's write; add "\n" for puts).
+    pub fn write_str(self, s: &str) -> bool {
+        self.write(s.as_bytes())
+    }
+    /// How many received bytes can be read.
+    pub fn available(self) -> i32 {
+        unsafe { raw::uart_bytes_available(self.0) }
+    }
+    /// Puts one byte back in front; false when the buffer is full.
+    pub fn unget(self, b: u8) -> bool {
+        unsafe { raw::uart_unget(self.0, b as i32) == 1 }
+    }
+    /// Waits until what was sent has gone out (1 s at most).
+    pub fn flush(self) -> bool {
+        unsafe { raw::uart_flush(self.0) == 1 }
+    }
+    /// Empties the receive buffer.
+    pub fn clear_rx(self) {
+        unsafe { raw::uart_clear_rx(self.0) };
+    }
+    /// Holds the line low for ms milliseconds (a break).
+    pub fn send_break(self, ms: i32) {
+        unsafe { raw::uart_send_break(self.0, ms) };
+    }
+    /// Changes the rate; the rate the hardware really runs at.
+    pub fn set_baudrate(self, baudrate: i32) -> i32 {
+        unsafe { raw::uart_set_baudrate(self.0, baudrate) }
+    }
+    /// Changes data bits, stop bits and parity.
+    pub fn set_format(self, data_bits: i32, stop_bits: i32, parity: i32) -> bool {
+        unsafe { raw::uart_set_format(self.0, data_bits, stop_bits, parity) == 1 }
+    }
+    /// How many received bytes were dropped while the buffer was full.
+    pub fn dropped(self) -> i32 {
+        unsafe { raw::uart_dropped(self.0) }
+    }
+    /// Closes the UART and gives its pins back.
+    pub fn close(self) -> bool {
+        unsafe { raw::uart_close(self.0) == 1 }
     }
 }
 

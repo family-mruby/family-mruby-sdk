@@ -206,6 +206,13 @@ FMRB_HELPER int32_t fmrb_load_sprite_image_s(int32_t gfx, int32_t w, int32_t h, 
     return id;
 }
 
+/* Reads the size of a PNG or an 8-bit BMP (the app's own file) without
+   decoding it: 1 when info was filled, 0 when it cannot be read. */
+FMRB_HELPER int32_t fmrb_picture_info_s(int32_t gfx, const char *path, fmrb_gfx_picture_info_t *info)
+{
+    return fmrb_gfx_picture_info(gfx, path, fmrb_len(path), info) == 1;
+}
+
 /* ---- FmrbAudio */
 
 FMRB_HELPER int32_t fmrb_audio_load_fmsq_file_s(int32_t audio, int32_t slot, const char *path)
@@ -254,6 +261,60 @@ FMRB_HELPER int32_t fmrb_file_list_s(const char *dir, char *buf, int32_t size)
         return -1;
     }
     return fmrb_terminate(buf, size, n);
+}
+
+/* ---- FmrbUart (UART in Ruby; call the generated fmrb_uart_* for the rest)
+
+   fmrb_uart_open(unit, txd_pin, rxd_pin, baudrate, 8, 1, FMRB_UART_PARITY_NONE,
+   4096) opens a unit as 8N1 with a 4 KB receive buffer (-1 for a pin that is
+   not used) and gives 0 when it opened, else why not (fmrb_uart_refusal_s
+   says it in words). Reading never waits; writing waits until the bytes are
+   on their way. The firmware closes an app's UARTs when it ends. */
+
+#define FMRB_UART_PARITY_NONE 0
+#define FMRB_UART_PARITY_EVEN 1
+#define FMRB_UART_PARITY_ODD 2
+#define FMRB_UART_WRITE_MAX 4096 /* the most bytes one fmrb_uart_write sends */
+
+/* Sends a C string, in pieces of FMRB_UART_WRITE_MAX: 1 when all of it
+   went. */
+FMRB_HELPER int32_t fmrb_uart_write_s(int32_t unit, const char *s)
+{
+    int32_t n = fmrb_len(s);
+    while (n > 0) {
+        int32_t k = n < FMRB_UART_WRITE_MAX ? n : FMRB_UART_WRITE_MAX;
+        if (fmrb_uart_write(unit, (const uint8_t *)s, k) != k) return 0;
+        s += k;
+        n -= k;
+    }
+    return 1;
+}
+
+/* Why fmrb_uart_open did not open, in a few words (its answer: the low
+   byte is the reason, the next one the pin, 1 TX or 2 RX). */
+FMRB_HELPER const char *fmrb_uart_refusal_s(int32_t r)
+{
+    int32_t tx = (r >> 8) == 1;
+    switch (r & 255) {
+    case 0: return "opened";
+    case 1: return "no such UART on this board";
+    case 2: return tx ? "TX pin does not exist on this board" : "RX pin does not exist on this board";
+    case 3: return "give a TX pin, an RX pin or both";
+    case 4: return "TX and RX are the same pin";
+    case 5: return "baudrate must be from 300 to 5000000";
+    case 6: return "invalid format (data bits 5-8, stop bits 1 or 2, parity 0-2)";
+    case 7: return "rx buffer size must be a power of two from 16 to 16384";
+    case 8: return "the UART is used by the system";
+    case 9: return "the UART is in use by another app";
+    case 10:
+        if ((r >> 8) == 0) return "the UART is used by the MIDI serial output";
+        return tx ? "TX pin is used by the MIDI serial output" : "RX pin is used by the MIDI serial output";
+    case 11: return tx ? "TX pin is used by the system" : "RX pin is used by the system";
+    case 12: return tx ? "TX pin is input only" : "RX pin is input only";
+    case 13: return tx ? "TX pin is in use by another app or driver" : "RX pin is in use by another app or driver";
+    case 15: return "not available in this environment";
+    default: return "the UART could not be opened";
+    }
 }
 
 /* ---- the log (the same log as a Ruby app's) */

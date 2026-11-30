@@ -64,7 +64,7 @@ var keys = [nPages]string{
 	"W: append  D: delete count.txt",
 	"drag: draw  type  BS: clear",
 	"arrows: pages  q: quit",
-	"C: copy to the clipboard",
+	"C: clipboard  U: try UART2",
 }
 var scale = [...]int32{262, 294, 330, 349, 392, 440, 494, 523}
 var spriteFiles = [4]string{"enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b"}
@@ -115,6 +115,10 @@ type tour struct {
 	// files
 	fileLast string
 
+	// UART2 (U on page 10)
+	uart       string
+	uartRefuse string
+
 	// input
 	pen    bool
 	nPts   int
@@ -133,6 +137,7 @@ func (t *tour) OnCreate() {
 	t.input = "-"
 	t.tune = "stopped"
 	t.voice = "-"
+	t.uart = "-"
 	t.dx = [4]int32{2, -2, 3, -3}
 	t.dy = [4]int32{1, 2, -1, -2}
 	fmrb.LogInfo("tour: started on " + platform())
@@ -194,7 +199,7 @@ func (t *tour) draw() {
 	case pSystem:
 		t.drawSystem()
 	default:
-		drawSystemPlus()
+		t.drawSystemPlus()
 	}
 	text(4, h-10, keys[t.page], inkSub)
 	g.Present()
@@ -317,6 +322,22 @@ func (t *tour) drawImage() {
 	}
 	text(80, y0+20, "id "+itoa(int64(t.img.ID)), ink)
 	text(80, y0+32, itoa(int64(t.img.Width))+"x"+itoa(int64(t.img.Height))+" px, x2", ink)
+	file := "-"
+	if info, ok := g.PictureInfo(picture); ok {
+		file = itoa(int64(info.Bytes)) + " B, " + pictureFormat(info.Format)
+	}
+	text(80, y0+44, file, ink)
+}
+
+// pictureFormat names a picture_info format.
+func pictureFormat(f int32) string {
+	switch f {
+	case fmrb.PicturePNG:
+		return "PNG"
+	case fmrb.PictureBMP:
+		return "BMP"
+	}
+	return "?"
 }
 
 // ---- page 4: sprites
@@ -435,7 +456,7 @@ func (t *tour) drawTiles() {
 		text(6, y0+20, "no tiles", cRed)
 		return
 	}
-	text(6, y0+4, "draw_tile: one tile per call", inkSub)
+	text(6, y0+4, "draw_tile, x2: draw_tile_scaled", inkSub)
 	g.FillRect(6, y0+16, 72, 36, cPanel)
 	for i := int32(0); i < 8; i++ {
 		t.tile(i, 8+18*(i%4), y0+18+18*(i/4))
@@ -443,6 +464,7 @@ func (t *tour) drawTiles() {
 	text(86, y0+18, "tilesheet.png", ink)
 	text(86, y0+30, "64x32 px, 8 tiles", ink)
 	text(86, y0+42, "a 12x4 map below", ink)
+	g.DrawTileScaled(t.sheet, 0, 0, 16, 16, 192, y0+16, 2)
 	g.FillRect(18, y0+58, 192, 64, cSky)
 	for r, line := range tileMap {
 		for c := 0; c < len(line); c++ {
@@ -703,7 +725,7 @@ func (t *tour) drawSystem() {
 
 // ---- page 10: the clipboard, the clock, the app's wasm numbers
 
-func drawSystemPlus() {
+func (t *tour) drawSystemPlus() {
 	clip := fmrb.Clipboard(20)
 	for i := 0; i < len(clip); i++ {
 		if clip[i] == '\n' {
@@ -744,6 +766,46 @@ func drawSystemPlus() {
 	for i, r := range rows {
 		row(6, 70, y(int32(i)+3), r[0], r[1])
 	}
+	units := ""
+	mask := fmrb.UartUnitMask()
+	for u := int64(0); u < 10; u++ {
+		if mask&(1<<u) != 0 {
+			if units != "" {
+				units += " "
+			}
+			units += itoa(u)
+		}
+	}
+	if units == "" {
+		units = "none"
+	}
+	row(6, 70, y(9), "uart units", units)
+	row(6, 70, y(10), "UART2", t.uart)
+	if t.uart == "refused" {
+		text(6, y(11), t.uartRefuse, inkSub)
+	}
+}
+
+// tryUart opens UART2 on pins 47 (TX) and 48 (RX), sends a line and reads
+// it back (the sim's UART is a loopback), then closes it; when it does not
+// open, the reason is kept to be shown.
+func (t *tour) tryUart() {
+	u, why := fmrb.OpenUart(2, 47, 48, 115200)
+	if why != 0 {
+		t.uart = "refused"
+		t.uartRefuse = why.Text()
+	} else {
+		u.WriteString("tour\n")
+		var buf [32]byte
+		n, ok := u.ReadLine(buf[:])
+		if ok && string(buf[:n]) == "tour\n" {
+			t.uart = "echo tour"
+		} else {
+			t.uart = "sent, no echo"
+		}
+		u.Close()
+	}
+	fmrb.LogInfo("tour: UART2 " + t.uart)
 }
 
 // ---- the loop and input
@@ -889,6 +951,8 @@ func (t *tour) key(ev fmrb.Event) {
 	case pSystemPlus:
 		if sc == 0x06 { // C
 			fmrb.SetClipboard("copied by the tour")
+		} else if sc == 0x18 { // U
+			t.tryUart()
 		}
 	}
 	t.draw()

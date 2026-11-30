@@ -11,7 +11,7 @@
 //!     the page's own keys are listed at its bottom
 #![no_std]
 
-use fmrb::{Event, Image, Sprite, SpriteImage, Text, AUDIO, WINDOW};
+use fmrb::{Event, Image, Sprite, SpriteImage, Text, Uart, AUDIO, WINDOW};
 
 // The page is white and the palette is picked for contrast against it
 // (RGB332, RRRGGGBB). 0x01 would be the transparent key: not used.
@@ -62,7 +62,7 @@ const KEYS: [&str; N_PAGES] = [
     "W: append  D: delete count.txt",
     "drag: draw  type  BS: clear",
     "arrows: pages  q: quit",
-    "C: copy to the clipboard",
+    "C: clipboard  U: try UART2",
 ];
 const SCALE: [i32; 8] = [262, 294, 330, 349, 392, 440, 494, 523];
 const SPRITE_FILES: [&str; 4] = ["enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b"];
@@ -104,6 +104,9 @@ struct Tour {
     voice: &'static str,
     // files
     file_last: &'static str,
+    // UART2 (U on page 10)
+    uart: &'static str,
+    uart_refuse: &'static str,
     // input
     pen: bool,
     n_pts: usize,
@@ -141,6 +144,8 @@ impl Default for Tour {
             tune: "stopped",
             voice: "-",
             file_last: "-",
+            uart: "-",
+            uart_refuse: "",
             pen: false,
             n_pts: 0,
             pts: [(0, 0, false); MAX_POINTS],
@@ -285,7 +290,7 @@ impl Tour {
             P_FILES => self.draw_files(),
             P_INPUT => self.draw_input(),
             P_SYSTEM => self.draw_system(),
-            _ => draw_system_plus(),
+            _ => self.draw_system_plus(),
         }
         text(4, h - 10, KEYS[self.page], INK_SUB);
         G.present();
@@ -367,6 +372,10 @@ impl Tour {
             (P_SYSTEM_PLUS, 0x06) => {
                 // C
                 fmrb::app::set_clipboard("copied by the tour");
+            }
+            (P_SYSTEM_PLUS, 0x18) => {
+                // U
+                self.try_uart();
             }
             _ => {}
         }
@@ -508,6 +517,14 @@ impl Tour {
                 .as_str(),
             INK,
         );
+        let mut file = Line::from("-");
+        if let Some(info) = G.picture_info(PICTURE) {
+            file.clear()
+                .int(info.bytes as i64)
+                .push(" B, ")
+                .push(picture_format(info.format));
+        }
+        text(80, Y0 + 44, file.as_str(), INK);
     }
 
     // ---- page 4: sprites
@@ -604,7 +621,7 @@ impl Tour {
             text(6, Y0 + 20, "no tiles", C_RED);
             return;
         };
-        text(6, Y0 + 4, "draw_tile: one tile per call", INK_SUB);
+        text(6, Y0 + 4, "draw_tile, x2: draw_tile_scaled", INK_SUB);
         G.fill_rect(6, Y0 + 16, 72, 36, C_PANEL);
         for i in 0..8 {
             tile(sheet, i, 8 + 18 * (i % 4), Y0 + 18 + 18 * (i / 4));
@@ -612,6 +629,7 @@ impl Tour {
         text(86, Y0 + 18, "tilesheet.png", INK);
         text(86, Y0 + 30, "64x32 px, 8 tiles", INK);
         text(86, Y0 + 42, "a 12x4 map below", INK);
+        G.draw_tile_scaled(sheet, 0, 0, 16, 16, 192, Y0 + 16, 2);
         G.fill_rect(18, Y0 + 58, 192, 64, C_SKY);
         for (r, line) in TILE_MAP.iter().enumerate() {
             for (c, b) in line.bytes().enumerate() {
@@ -904,64 +922,115 @@ fn in_pad(x: i32, y: i32) -> bool {
 
 // ---- page 10: the clipboard, the clock, the app's wasm numbers
 
-fn draw_system_plus() {
-    let y = |i: i32| Y0 + 6 + i * 11;
-    let clip = fmrb::app::clipboard::<24>(20);
-    let first = clip.as_str().lines().next().unwrap_or("");
-    text(6, y(0), "clipboard", INK_SUB);
-    if first.is_empty() {
-        text(70, y(0), "(empty)", INK);
-    } else {
-        G.draw_text_mixed(70, y(0), first, INK, PAPER);
+/// Names a picture_info format.
+fn picture_format(f: i32) -> &'static str {
+    match f {
+        fmrb::PICTURE_PNG => "PNG",
+        fmrb::PICTURE_BMP => "BMP",
+        _ => "?",
     }
-    row(
-        6,
-        70,
-        y(1),
-        "changes",
-        Line::new().int(fmrb::app::clipboard_gen() as i64).as_str(),
-    );
-    text(6, y(2), "wallclock", INK_SUB);
-    if !G.draw_wallclock(70, y(2), INK, PAPER) {
-        text(70, y(2), "-", INK);
+}
+
+impl Tour {
+    /// Opens UART2 on pins 47 (TX) and 48 (RX), sends a line and reads it
+    /// back (the sim's UART is a loopback), then closes it; when it does
+    /// not open, the reason is kept to be shown.
+    fn try_uart(&mut self) {
+        match Uart::open(2, 47, 48, 115200) {
+            Err(why) => {
+                self.uart = "refused";
+                self.uart_refuse = why.text();
+            }
+            Ok(u) => {
+                u.write_str("tour\n");
+                let mut buf = [0u8; 32];
+                self.uart = match u.read_line(&mut buf) {
+                    Some(line) if line == b"tour\n" => "echo tour",
+                    _ => "sent, no echo",
+                };
+                u.close();
+            }
+        }
+        fmrb::log::info(Line::from("tour: UART2 ").push(self.uart).as_str());
     }
-    let (mut mem, mut binary, mut hooks, mut last) =
-        (Line::from("-"), Line::from("-"), Line::from("-"), Line::from("-"));
-    if let Some(s) = fmrb::app::wasm_app_stats(fmrb::app::pid()) {
-        mem.clear()
-            .int(s.pages as i64)
-            .push(" pages, max ")
-            .int(s.max_pages as i64);
-        binary.clear().int(s.binary_size as i64).push(" B");
-        hooks.clear().int(s.calls as i64).push(" calls");
-        last.clear()
-            .int(s.hook_us as i64)
-            .push(" us, max ")
-            .int(s.hook_max_us as i64);
-    }
-    let mut apps = Line::from("-");
-    if let Some(s) = fmrb::app::wasm_stats() {
-        let used = s.pool_used; // packed: copied out first
-        apps.clear()
-            .int(s.apps as i64)
-            .push(", pool ")
-            .int((used / 1024) as i64)
-            .push(" KB");
-    }
-    let mut frames = Line::from("-");
-    if let Some(s) = fmrb::app::gfx_stats() {
-        frames.clear().int(s.presents as i64);
-    }
-    let rows = [
-        ("memory", mem),
-        ("binary", binary),
-        ("hooks", hooks),
-        ("last hook", last),
-        ("wasm apps", apps),
-        ("frames", frames),
-    ];
-    for (i, (label, value)) in rows.iter().enumerate() {
-        row(6, 70, y(i as i32 + 3), label, value.as_str());
+
+    fn draw_system_plus(&self) {
+        let y = |i: i32| Y0 + 6 + i * 11;
+        let clip = fmrb::app::clipboard::<24>(20);
+        let first = clip.as_str().lines().next().unwrap_or("");
+        text(6, y(0), "clipboard", INK_SUB);
+        if first.is_empty() {
+            text(70, y(0), "(empty)", INK);
+        } else {
+            G.draw_text_mixed(70, y(0), first, INK, PAPER);
+        }
+        row(
+            6,
+            70,
+            y(1),
+            "changes",
+            Line::new().int(fmrb::app::clipboard_gen() as i64).as_str(),
+        );
+        text(6, y(2), "wallclock", INK_SUB);
+        if !G.draw_wallclock(70, y(2), INK, PAPER) {
+            text(70, y(2), "-", INK);
+        }
+        let (mut mem, mut binary, mut hooks, mut last) =
+            (Line::from("-"), Line::from("-"), Line::from("-"), Line::from("-"));
+        if let Some(s) = fmrb::app::wasm_app_stats(fmrb::app::pid()) {
+            mem.clear()
+                .int(s.pages as i64)
+                .push(" pages, max ")
+                .int(s.max_pages as i64);
+            binary.clear().int(s.binary_size as i64).push(" B");
+            hooks.clear().int(s.calls as i64).push(" calls");
+            last.clear()
+                .int(s.hook_us as i64)
+                .push(" us, max ")
+                .int(s.hook_max_us as i64);
+        }
+        let mut apps = Line::from("-");
+        if let Some(s) = fmrb::app::wasm_stats() {
+            let used = s.pool_used; // packed: copied out first
+            apps.clear()
+                .int(s.apps as i64)
+                .push(", pool ")
+                .int((used / 1024) as i64)
+                .push(" KB");
+        }
+        let mut frames = Line::from("-");
+        if let Some(s) = fmrb::app::gfx_stats() {
+            frames.clear().int(s.presents as i64);
+        }
+        let rows = [
+            ("memory", mem),
+            ("binary", binary),
+            ("hooks", hooks),
+            ("last hook", last),
+            ("wasm apps", apps),
+            ("frames", frames),
+        ];
+        for (i, (label, value)) in rows.iter().enumerate() {
+            row(6, 70, y(i as i32 + 3), label, value.as_str());
+        }
+        let mut units = Line::new();
+        let mask = Uart::unit_mask();
+        for u in 0..10 {
+            if mask & (1 << u) != 0 {
+                if !units.is_empty() {
+                    units.push(" ");
+                }
+                units.int(u as i64);
+            }
+        }
+        if units.is_empty() {
+            units.push("none");
+        }
+        row(6, 70, y(9), "uart units", units.as_str());
+        row(6, 70, y(10), "UART2", self.uart);
+        if self.uart == "refused" {
+            text(6, y(11), self.uart_refuse, INK_SUB);
+        }
     }
 }
 

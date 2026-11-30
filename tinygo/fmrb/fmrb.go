@@ -600,8 +600,255 @@ func (g Gfx) DrawTile(sheet SpriteImage, sx, sy, w, h, x, y int32) {
 	raw.GfxDrawTileRaw(int32(g), sheet.ID, sx, sy, w, h, x, y)
 }
 
+// DrawTileScaled is DrawTile drawn larger or smaller: a scale of 2 to 32
+// turns each pixel into a scale x scale block, -2 to -32 draws 1/|scale| of
+// the size (1, 0 and -1 are as is).
+func (g Gfx) DrawTileScaled(sheet SpriteImage, sx, sy, w, h, x, y, scale int32) {
+	raw.GfxDrawTileScaledRaw(int32(g), sheet.ID, sx, sy, w, h, x, y, scale, 0, 0, 0, 0)
+}
+
+// DrawTileScaledClip is DrawTileScaled kept inside a rectangle of the area
+// (none when clipW or clipH is 0).
+func (g Gfx) DrawTileScaledClip(sheet SpriteImage, sx, sy, w, h, x, y, scale, clipX, clipY, clipW, clipH int32) {
+	raw.GfxDrawTileScaledRaw(int32(g), sheet.ID, sx, sy, w, h, x, y, scale, clipX, clipY, clipW, clipH)
+}
+
+// WriteSpriteImage writes RGB332 pixels (w * h bytes, top row first) into
+// img from its (x, y); what falls outside it is dropped. Up to 65,536
+// pixels a call. It travels with the drawing commands, so a DrawTile asked
+// for earlier still draws the image as it was.
+func (g Gfx) WriteSpriteImage(img SpriteImage, x, y, w, h int32, pixels []byte) bool {
+	if len(pixels) == 0 {
+		return false
+	}
+	return raw.GfxWriteSpriteImage(int32(g), img.ID, x, y, w, h, unsafe.Pointer(&pixels[0]), int32(len(pixels))) >= 0
+}
+
+// PictureInfo is what PictureInfo reads from the head of a picture file.
+type PictureInfo struct {
+	Width, Height int32
+	Format        int32  // PicturePNG or PictureBMP
+	Bytes         uint32 // the file's size
+	Mtime         uint32 // when it was written (0 on a file system that keeps no time)
+}
+
+// Picture file formats (PictureInfo.Format).
+const (
+	PicturePNG = 1
+	PictureBMP = 2 // an 8-bit (RGB332) BMP
+)
+
+// PictureInfo reads the size of a PNG or an 8-bit BMP without decoding it;
+// the file is the app's own (it need not have been sent with SyncFile). ok
+// is false when it is not there or cannot be read.
+func (g Gfx) PictureInfo(path string) (info PictureInfo, ok bool) {
+	p, n := strPtr(path)
+	var r raw.GfxPictureInfoRecord
+	if raw.GfxPictureInfo(int32(g), p, n, unsafe.Pointer(&r)) != 1 {
+		return info, false
+	}
+	return PictureInfo{int32(r.Width()), int32(r.Height()), int32(r.Format()), r.Bytes(), r.Mtime()}, true
+}
+
 // Present shows what was drawn, at the window's place.
 func (g Gfx) Present() { raw.GfxPresentRaw(int32(g), 0, 0, 0) }
+
+// ---- FmrbUart (UART in Ruby: a serial port on the board's pins)
+
+// Uart is an open UART, known by its unit number (UART1 is 1). Reading
+// never waits: what has not arrived yet reads as nothing, so read in every
+// OnUpdate. Writing waits until the bytes are on their way. The firmware
+// closes an app's UARTs when it ends. The units and pins an app may use
+// depend on the board; the browser build has no UART.
+type Uart int32
+
+// Parity (OpenUartWith's and SetFormat's parity).
+const (
+	UartParityNone = 0
+	UartParityEven = 1
+	UartParityOdd  = 2
+)
+
+// UartRefusal is why OpenUart did not open: 0 when it did. The low byte is
+// the reason, the next one which pin it is about (1 TX, 2 RX, 0 neither).
+type UartRefusal int32
+
+// The reasons (UartRefusal's low byte, fmrb_app_uart.h in the firmware).
+const (
+	UartOpened      = 0
+	UartNoUnit      = 1  // no such unit on this board
+	UartBadPin      = 2  // no such pin on this board
+	UartNoPins      = 3  // neither TX nor RX given
+	UartSamePin     = 4  // TX and RX on one pin
+	UartBadBaud     = 5  // the rate is out of 300..5000000
+	UartBadFormat   = 6  // data bits 5-8, stop bits 1-2, parity 0-2
+	UartBadBuffer   = 7  // the receive buffer: a power of two, 16..16384
+	UartSystemUnit  = 8  // the system's unit (the console, the link to the graphics side)
+	UartUnitInUse   = 9  // another app has the unit open
+	UartMidi        = 10 // the MIDI serial output holds the unit or the pin
+	UartSystemPin   = 11 // a pin the system uses
+	UartInputOnly   = 12 // a line a chip drives, asked for TX
+	UartPinInUse    = 13 // held by another app, or for another use (I2C ...)
+	UartFailed      = 14 // the driver did not open (or no memory)
+	UartUnsupported = 15 // no UART in this environment (the browser build)
+)
+
+// UartWriteMax is the most bytes one boundary call sends; Write sends
+// longer data in pieces of it.
+const UartWriteMax = 4096
+
+// OpenUart opens a unit as 8N1 (8 data bits, no parity, 1 stop bit) with a
+// 4 KB receive buffer; -1 for a pin that is not used. The UartRefusal is 0
+// when it opened.
+func OpenUart(unit, txdPin, rxdPin, baudrate int32) (Uart, UartRefusal) {
+	return OpenUartWith(unit, txdPin, rxdPin, baudrate, 8, 1, UartParityNone, 0)
+}
+
+// OpenUartWith opens a unit with every setting: data bits 5-8, stop bits 1
+// or 2, a UartParity* and the receive buffer (a power of two from 16 to
+// 16384; 0 is 4096).
+func OpenUartWith(unit, txdPin, rxdPin, baudrate, dataBits, stopBits, parity, rxBufferSize int32) (Uart, UartRefusal) {
+	if rxBufferSize == 0 {
+		rxBufferSize = 4096
+	}
+	r := raw.UartOpen(unit, txdPin, rxdPin, baudrate, dataBits, stopBits, parity, rxBufferSize)
+	if r != 0 {
+		return 0, UartRefusal(r)
+	}
+	return Uart(unit), 0
+}
+
+// UartUnitMask is the units an app may open on this board, one bit each
+// (bit 2 set: UART2).
+func UartUnitMask() int32 { return raw.UartUnitMask() }
+
+// Reason is the reason (UartNoUnit ...), without the pin.
+func (r UartRefusal) Reason() int32 { return int32(r) & 255 }
+
+// Text says why in a few words, as Ruby's exception does.
+func (r UartRefusal) Text() string {
+	tx := int32(r)>>8 == 1
+	pin := func(t, x string) string {
+		if tx {
+			return t
+		}
+		return x
+	}
+	switch r.Reason() {
+	case UartOpened:
+		return "opened"
+	case UartNoUnit:
+		return "no such UART on this board"
+	case UartBadPin:
+		return pin("TX pin does not exist on this board", "RX pin does not exist on this board")
+	case UartNoPins:
+		return "give a TX pin, an RX pin or both"
+	case UartSamePin:
+		return "TX and RX are the same pin"
+	case UartBadBaud:
+		return "baudrate must be from 300 to 5000000"
+	case UartBadFormat:
+		return "invalid format (data bits 5-8, stop bits 1 or 2, parity 0-2)"
+	case UartBadBuffer:
+		return "rx buffer size must be a power of two from 16 to 16384"
+	case UartSystemUnit:
+		return "the UART is used by the system"
+	case UartUnitInUse:
+		return "the UART is in use by another app"
+	case UartMidi:
+		if int32(r)>>8 == 0 {
+			return "the UART is used by the MIDI serial output"
+		}
+		return pin("TX pin is used by the MIDI serial output", "RX pin is used by the MIDI serial output")
+	case UartSystemPin:
+		return pin("TX pin is used by the system", "RX pin is used by the system")
+	case UartInputOnly:
+		return pin("TX pin is input only", "RX pin is input only")
+	case UartPinInUse:
+		return pin("TX pin is in use by another app or driver", "RX pin is in use by another app or driver")
+	case UartUnsupported:
+		return "not available in this environment"
+	}
+	return "the UART could not be opened"
+}
+
+// Read takes what has arrived, up to len(buf) bytes: how many, 0 when
+// nothing has, below 0 when the UART is not open.
+func (u Uart) Read(buf []byte) int32 {
+	if len(buf) == 0 {
+		return 0
+	}
+	return raw.UartRead(int32(u), int32(len(buf)), unsafe.Pointer(&buf[0]), int32(len(buf)))
+}
+
+// ReadLine takes one line with its "\n" into buf: its length, ok false
+// while no "\n" has arrived. A line longer than buf comes in pieces of
+// len(buf) bytes, each without the "\n" at its end.
+func (u Uart) ReadLine(buf []byte) (n int32, ok bool) {
+	if len(buf) == 0 {
+		return 0, false
+	}
+	p := unsafe.Pointer(&buf[0])
+	n = raw.UartReadLine(int32(u), p, int32(len(buf)))
+	if n < 0 {
+		return 0, false
+	}
+	if int(n) > len(buf) {
+		n = raw.UartRead(int32(u), int32(len(buf)), p, int32(len(buf)))
+	}
+	return n, n > 0
+}
+
+// Write sends data, waiting until it is on its way; false when not all of
+// it went.
+func (u Uart) Write(data []byte) bool {
+	for len(data) > 0 {
+		n := len(data)
+		if n > UartWriteMax {
+			n = UartWriteMax
+		}
+		if raw.UartWrite(int32(u), unsafe.Pointer(&data[0]), int32(n)) != int32(n) {
+			return false
+		}
+		data = data[n:]
+	}
+	return true
+}
+
+// WriteString sends a string (Ruby's write; add "\n" for puts).
+func (u Uart) WriteString(s string) bool {
+	return u.Write(unsafe.Slice(unsafe.StringData(s), len(s)))
+}
+
+// Available is how many received bytes can be read.
+func (u Uart) Available() int32 { return raw.UartBytesAvailable(int32(u)) }
+
+// Unget puts one byte back in front; false when the buffer is full.
+func (u Uart) Unget(b byte) bool { return raw.UartUnget(int32(u), int32(b)) == 1 }
+
+// Flush waits until what was sent has gone out (1 s at most).
+func (u Uart) Flush() bool { return raw.UartFlush(int32(u)) == 1 }
+
+// ClearRx empties the receive buffer.
+func (u Uart) ClearRx() { raw.UartClearRx(int32(u)) }
+
+// SendBreak holds the line low for ms milliseconds (a break).
+func (u Uart) SendBreak(ms int32) { raw.UartSendBreak(int32(u), ms) }
+
+// SetBaudrate changes the rate; the rate the hardware really runs at.
+func (u Uart) SetBaudrate(baudrate int32) int32 { return raw.UartSetBaudrate(int32(u), baudrate) }
+
+// SetFormat changes data bits, stop bits and parity.
+func (u Uart) SetFormat(dataBits, stopBits, parity int32) bool {
+	return raw.UartSetFormat(int32(u), dataBits, stopBits, parity) == 1
+}
+
+// Dropped is how many received bytes were dropped while the buffer was
+// full.
+func (u Uart) Dropped() int32 { return raw.UartDropped(int32(u)) }
+
+// Close closes the UART and gives its pins back.
+func (u Uart) Close() bool { return raw.UartClose(int32(u)) == 1 }
 
 // ---- Log (the same log as a Ruby app's)
 

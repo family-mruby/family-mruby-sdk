@@ -57,7 +57,7 @@ part of this specification.
 | 7 | Files | `W: append  D: delete count.txt` |
 | 8 | Input | `drag: draw  type  BS: clear` |
 | 9 | System | `arrows: pages  q: quit` |
-| 10 | System+ | `C: copy to the clipboard` |
+| 10 | System+ | `C: clipboard  U: try UART2` |
 
 Changing pages (every page):
 
@@ -69,7 +69,7 @@ Changing pages (every page):
 - `q` (the character) stops the app, on every page.
 - A page's own keys are letters, by scancode, and only on that page: `T`
   0x17, `I` 0x0C, `H` 0x0B, `P` 0x13, `S` 0x16, `B` 0x05, `X` 0x1B, `M` 0x10,
-  `V` 0x19, `W` 0x1A, `D` 0x07, `C` 0x06, backspace 0x2A.
+  `V` 0x19, `W` 0x1A, `D` 0x07, `C` 0x06, `U` 0x18, backspace 0x2A.
 
 ## Every redraw
 
@@ -136,7 +136,9 @@ warning when it fails).
 - (6, y0+6) INK_SUB: `/usr/share/asterism/icon.png`.
 - Without a picture: (6, y0+20) RED `no picture`.
 - With one: when shown (at start; `I` toggles), `draw_image` at (6, y0+20),
-  scale 2.0; (80, y0+20) INK `id <id>`; (80, y0+32) INK `<w>x<h> px, x2`.
+  scale 2.0; (80, y0+20) INK `id <id>`; (80, y0+32) INK `<w>x<h> px, x2`;
+  (80, y0+44) INK `<bytes> B, <PNG | BMP | ?>` from `picture_info` of the
+  original path (format 1 PNG, 2 BMP), `-` when it answers none.
 - The image is deleted in on_destroy.
 
 **4 Sprites**: four placed sprites that move on their own, over the page.
@@ -173,11 +175,13 @@ empty) as a small map.
   `load_sprite_image`; the sheet is drawn with `draw_tile` (the tile at
   column c, row r of the sheet is the source (16 c, 16 r, 16, 16)). When it
   cannot be made, log a warning and show `no tiles` (6, y0+20) RED instead.
-- (6, y0+4) INK_SUB `draw_tile: one tile per call`.
+- (6, y0+4) INK_SUB `draw_tile, x2: draw_tile_scaled`.
 - The sheet: `fill_rect(6, y0+16, 72, 36, PANEL)`, then tile i (0..7) at
   (8 + 18 (i % 4), y0 + 18 + 18 (i / 4)).
 - (86, y0+18) INK `tilesheet.png`, (86, y0+30) INK `64x32 px, 8 tiles`,
-  (86, y0+42) INK `a 12x4 map below`.
+  (86, y0+42) INK `a 12x4 map below`; then tile 0 at scale 2 (32 x 32)
+  at (192, y0+16): `draw_tile_scaled(sheet, 0, 0, 16, 16, 192, y0+16, 2)`
+  (no clip).
 - The map: `fill_rect(18, y0+58, 192, 64, SKY)`, then the cells of these
   rows (`.` is nothing, a digit the tile) at (18 + 16 col, y0 + 58 + 16 row):
 
@@ -287,8 +291,20 @@ dots apart; the page is redrawn every second.
 | wasm apps | `<apps>, pool <pool_used / 1024> KB` (`app_wasm_stats`) |
 | frames | `<presents>` (`app_gfx_stats`) |
 
+| uart units | the units set in `uart_unit_mask` (bits 0-9), a space between; `none` |
+| UART2 | `-` at first, then the result of `U`: `echo tour`, `sent, no echo` or `refused` |
+
+When the result is `refused`, (6, y0+127) INK_SUB the reason in words (the
+thin layer's text for `uart_open`'s answer, the same words in every
+language, e.g. `not available in this environment` in the browser build).
+
 A stats function that answers 0 shows `-`. `C` puts `copied by the tour`
-on the clipboard (`app_set_clipboard`) and redraws.
+on the clipboard (`app_set_clipboard`) and redraws. `U` opens UART2 as 8N1
+at 115200 with TX on pin 47 and RX on pin 48 (the Linux sim's stand-in
+UART, a loopback), writes `tour\n`, reads a line, and closes it: `echo
+tour` when the line came back, `sent, no echo` when not; logs `tour: UART2
+<result>` and redraws. On a board the pins may be the system's or not
+there, and the reason is shown instead.
 
 ## The loop
 

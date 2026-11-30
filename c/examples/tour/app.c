@@ -54,7 +54,7 @@ static const char *const KEYS[N_PAGES] = {
     "W: append  D: delete count.txt",
     "drag: draw  type  BS: clear",
     "arrows: pages  q: quit",
-    "C: copy to the clipboard",
+    "C: clipboard  U: try UART2",
 };
 static const int32_t SCALE[] = { 262, 294, 330, 349, 392, 440, 494, 523 };
 #define SCALE_N ((int32_t)(sizeof(SCALE) / sizeof(SCALE[0])))
@@ -87,6 +87,8 @@ static int32_t sheet_tried, sheet; /* sheet: the sprite image, 0 for none */
 static int32_t tune_loaded, tune, voice;
 /* files */
 static int32_t file_last;
+/* UART2 (U on page 10) */
+static const char *uart = "-", *uart_refuse = "";
 /* input */
 static int32_t pen, n_pts;
 static int16_t px[MAX_POINTS], py[MAX_POINTS];
@@ -208,6 +210,15 @@ static void draw_image(void)
     fmrb_put(fmrb_put_int(fmrb_put(fmrb_put_int(&b, img.width), "x"), img.height), " px, x2");
     text(80, Y0 + 20, a.s, INK);
     text(80, Y0 + 32, b.s, INK);
+    fmrb_text_t f = { 0 };
+    fmrb_gfx_picture_info_t info;
+    if (fmrb_picture_info_s(G, PICTURE, &info)) {
+        fmrb_put(fmrb_put(fmrb_put_int(&f, info.bytes), " B, "),
+                 info.format == 1 ? "PNG" : info.format == 2 ? "BMP" : "?");
+    } else {
+        fmrb_put(&f, "-");
+    }
+    text(80, Y0 + 44, f.s, INK);
 }
 
 /* ---- page 4: sprites */
@@ -319,12 +330,13 @@ static void draw_tiles(void)
         text(6, Y0 + 20, "no tiles", C_RED);
         return;
     }
-    text(6, Y0 + 4, "draw_tile: one tile per call", INK_SUB);
+    text(6, Y0 + 4, "draw_tile, x2: draw_tile_scaled", INK_SUB);
     fmrb_gfx_fill_rect(G, 6, Y0 + 16, 72, 36, C_PANEL);
     for (int32_t i = 0; i < 8; i++) tile(i, 8 + 18 * (i % 4), Y0 + 18 + 18 * (i / 4));
     text(86, Y0 + 18, "tilesheet.png", INK);
     text(86, Y0 + 30, "64x32 px, 8 tiles", INK);
     text(86, Y0 + 42, "a 12x4 map below", INK);
+    fmrb_gfx_draw_tile_scaled_raw(G, sheet, 0, 0, 16, 16, 192, Y0 + 16, 2, 0, 0, 0, 0);
     fmrb_gfx_fill_rect(G, 18, Y0 + 58, 192, 64, C_SKY);
     for (int32_t r = 0; r < 4; r++) {
         for (int32_t c = 0; TILE_MAP[r][c]; c++) {
@@ -589,6 +601,39 @@ static void draw_system_plus(void)
     if (fmrb_app_gfx_stats(&gs) == 1) fmrb_put_int(&v[6], gs.presents);
     else fmrb_put(&v[6], "-");
     for (int32_t i = 0; i < 6; i++) row(6, 70, SYS_Y(i + 3), labels[i], v[i + 1].s);
+    fmrb_text_t units = { 0 };
+    int32_t mask = fmrb_uart_unit_mask();
+    for (int32_t u = 0; u < 10; u++) {
+        if (mask & (1 << u)) {
+            if (units.n) fmrb_put(&units, " ");
+            fmrb_put_int(&units, u);
+        }
+    }
+    if (!units.n) fmrb_put(&units, "none");
+    row(6, 70, SYS_Y(9), "uart units", units.s);
+    row(6, 70, SYS_Y(10), "UART2", uart);
+    if (fmrb_streq(uart, "refused")) text(6, SYS_Y(11), uart_refuse, INK_SUB);
+}
+
+/* Opens UART2 on pins 47 (TX) and 48 (RX), sends a line and reads it back
+   (the sim's UART is a loopback), then closes it; when it does not open,
+   the reason is kept to be shown. */
+static void try_uart(void)
+{
+    int32_t r = fmrb_uart_open(2, 47, 48, 115200, 8, 1, FMRB_UART_PARITY_NONE, 4096);
+    if (r != 0) {
+        uart = "refused";
+        uart_refuse = fmrb_uart_refusal_s(r);
+    } else {
+        fmrb_uart_write_s(2, "tour\n");
+        char buf[32];
+        int32_t n = fmrb_uart_read_line(2, (uint8_t *)buf, sizeof(buf) - 1);
+        buf[n > 0 && n < (int32_t)sizeof(buf) ? n : 0] = '\0';
+        uart = fmrb_streq(buf, "tour\n") ? "echo tour" : "sent, no echo";
+        fmrb_uart_close(2);
+    }
+    fmrb_text_t t = { 0 };
+    fmrb_log_info_s(fmrb_put(fmrb_put(&t, "tour: UART2 "), uart)->s);
 }
 
 /* ---- the page frame */
@@ -720,6 +765,7 @@ static void key(const fmrb_app_event_t *ev)
         break;
     case P_SYSTEM_PLUS:
         if (sc == 0x06) fmrb_app_set_clipboard_s("copied by the tour"); /* C */
+        else if (sc == 0x18) try_uart();                                 /* U */
         break;
     }
     draw();
