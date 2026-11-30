@@ -85,6 +85,10 @@ ruby tools/check_bindings.rb
 ここにコピーする C のヘッダは、fmruby-core の `sdk/c/fmrb_boundary.h` と同じテンプレートから、説明文の日本語の
 半分を省いて書き出したもの (このリポジトリのソースを ASCII に保つため)。
 
+fmruby-core が Ruby のアプリにだけ出す関数 (`sig/` で `%a{fmrb.ruby}` の印が付いたもの。例: リモートシェルが使う
+`FmrbFile.secret_path?`) は、`boundary.json`・C のヘッダ・ABI の印から外れていて、SDK には来ない。SDK の関数の数が
+ファームウェアより少ないことがある。
+
 ## 言語を追加する
 
 `tools/templates/<言語>/` にテンプレートを置き、`tools/lib/boundary.rb` の `OUTPUTS` に並べ (名前と型の変換は
@@ -144,4 +148,5 @@ module の行と import が変わる。
    バージョン) を書き換えて再生成する。
 3. `ruby tools/check_bindings.rb --examples` (全言語のサンプルをビルドしてチェック)。対応する fmruby-core から
    ビルドしたファームウェアで動かす。
-4. コミットし、`git tag vX.Y.Z` と `git tag tinygo/vX.Y.Z`、コミットと両方のタグを push する。
+4. `CHANGELOG.md` にその版の節を足す (2 の一覧から、足した物・変えた物)。
+5. コミットし、`git tag vX.Y.Z` と `git tag tinygo/vX.Y.Z`、コミットと両方のタグを push する。

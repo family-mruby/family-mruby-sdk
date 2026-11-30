@@ -18,7 +18,7 @@ Window の中に描く。
 | Zig | `zig fetch --save git+https://github.com/family-mruby/family-mruby-sdk` | `zig build` (SDK の `addApp`) | `hello`・`tour` |
 | C | `c/` のヘッダ (コピーか git の submodule) | `zig cc` か clang の 1 行 (か小さな Makefile) | `hello`・`tour` |
 
-どの言語からも同じ関数 (描画、文字、画像、音、ファイル、ログ、時計、アプリの情報、入力) を使える。
+どの言語からも同じ関数 (描画、文字、画像、音、ファイル、UART、ログ、時計、アプリの情報、入力) を使える。
 ファームウェア自身の定義から生成したバインディングの上に、その言語らしく書ける手書きの層が載っている。
 SDK のバージョンは `.wasm` に入る (custom section `fmrb.sdk`)。新しい SDK で作ったアプリをファームウェアが
 断るとき、メッセージにそのバージョンを示す。
@@ -64,14 +64,14 @@ wasm のアプリは ESP32-S3 のボード (Retro) では動かない。詳し�
 
 どの言語にも `tour` がある。hello に主な機能を 10 ページで一通り足したもの (図形、文字と日本語、画像、
 スプライト、タイル、音と FMSQ の曲と WAV の声、ファイル、ポインタで描く線と打ったキー、アプリの情報と時計、
-クリップボードとアプリ自身の wasm の数値) で、どの言語でも内容と画面がドット単位で同じなので書き方を比べられる。どの言語にも `hello` (入門ガイドで作るいちばん小さいアプリ) もある。
+クリップボードとアプリ自身の wasm の数値、UART) で、どの言語でも内容と画面がドット単位で同じなので書き方を比べられる。どの言語にも `hello` (入門ガイドで作るいちばん小さいアプリ) もある。
 
-| tour | .wasm のサイズ (SDK 0.1.0) |
+| tour | .wasm のサイズ (SDK 0.1.1) |
 |---|---|
-| TinyGo | 29,329 B |
-| Rust | 25,389 B |
-| Zig | 24,162 B |
-| C | 14,462 B |
+| TinyGo | 32,429 B |
+| Rust | 28,052 B |
+| Zig | 26,680 B |
+| C | 16,864 B |
 
 このリポジトリの checkout では、サンプルは SDK のメンテナが使うスクリプトでビルドする (Ruby 3.x。出力先は
 `<言語>/build/`、または `-o <ディレクトリ>`):
@@ -101,6 +101,7 @@ ruby c/build.rb hello
   ブラウザで動かすまで。アプリの形、`.app.toml`、各言語のプロジェクトとビルド、トラブルシューティング
   (英語版: [docs/getting_started.md](docs/getting_started.md))
 - [docs/tour.md](docs/tour.md): サンプル `tour` の仕様 (英語)
+- [CHANGELOG.md](CHANGELOG.md): 版ごとに足した物・変えた物 (英語)
 
 ## ライセンス
 

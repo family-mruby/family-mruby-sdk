@@ -122,7 +122,7 @@ What the module has:
 
 | Package | What it is |
 |---|---|
-| `github.com/family-mruby/family-mruby-sdk/tinygo/fmrb` | the hooks, `Window` (drawing, sprites, tiles), `App` (with the clipboard and stats), sound (notes, FMSQ tunes, WAV), files, log |
+| `github.com/family-mruby/family-mruby-sdk/tinygo/fmrb` | the hooks, `Window` (drawing, sprites, tiles), `App` (with the clipboard and stats), sound (notes, FMSQ tunes, WAV), files, UART, log |
 | `github.com/family-mruby/family-mruby-sdk/tinygo/fmrb/raw` | every boundary function, record and choice (generated) |
 
 The SDK's repository (<https://github.com/family-mruby/family-mruby-sdk>)
@@ -194,8 +194,8 @@ func main() {}
 
 The SDK's `tinygo/examples/tour` goes further: shapes, Japanese text, a picture,
 sprites, tiles, sound, an FMSQ tune and a WAV voice, files, drawing with the
-pointer, typed keys, clocks, the clipboard and the app's information and wasm
-numbers over ten pages. It is the same app
+pointer, typed keys, clocks, the clipboard, the app's information and wasm
+numbers and a UART over ten pages. It is the same app
 in every SDK language (`c/examples/tour/app.c` for C; the specification is
 `docs/tour.md`), so it is also the place to see how a language writes each
 thing. What the `fmrb` package does not wrap is in `fmrb/raw` (generated, one
@@ -229,6 +229,11 @@ The `fmrb.App` functions (`Name`, `Pid`, `Platform`, `Language`,
 - Text: `DrawText(x, y, text, color)` (transparent background),
   `DrawTextBg(..., bg)`, `SetTextSize(1..4)`. The default font is 6x8 dots
   and ASCII; the Japanese fonts are not in the TinyGo package yet.
+- Tiles and pictures: `DrawTile` draws a piece of a sprite image,
+  `DrawTileScaled` the same larger or smaller (scale 2 to 32, or -2 to -32
+  for 1/2 to 1/32); `WriteSpriteImage` writes RGB332 pixels into a sprite
+  image; `PictureInfo(path)` reads a PNG's or a BMP's size without decoding
+  it.
 - To clear the area, fill it: `FillRect(0, 0, AreaWidth(), AreaHeight(), bg)`.
   `Window.Clear` fills the whole canvas, frame and title bar included, so it is
   only for a fullscreen app.
@@ -281,6 +286,39 @@ data goes under `/home`). A read loads the whole file into the app's memory.
 fmrb.FileWrite("/home/hello.txt", []byte("hi"))
 if data, ok := fmrb.FileRead("/home/hello.txt"); ok { ... }
 ```
+
+### UART
+
+`fmrb.OpenUart(unit, txdPin, rxdPin, baudrate)` opens a serial port on the
+board's pins (8N1, a 4 KB receive buffer; -1 for a pin you do not use);
+`OpenUartWith` takes data bits, stop bits, parity and the buffer size too.
+The second result is 0 when it opened, else why not: `why.Text()` says it
+in words (the same words as Ruby's exception). **Reading never waits**:
+`Read(buf)` and `ReadLine(buf)` give nothing until bytes have arrived, so
+call them in every `OnUpdate`. `Write` and `WriteString` wait until the
+bytes are on their way.
+
+```go
+u, why := fmrb.OpenUart(2, 47, 48, 115200)
+if why != 0 {
+	fmrb.LogWarn("uart: " + why.Text())
+	return
+}
+u.WriteString("hello\n")
+var buf [64]byte
+if n, ok := u.ReadLine(buf[:]); ok { ... buf[:n] ... }
+u.Close()
+```
+
+The units and pins an app may open depend on the board
+(`fmrb.UartUnitMask()` has a bit for each unit): UART0 and the units the
+system uses are refused, and so are pins the system or another app holds.
+The firmware closes an app's UARTs when it ends. The Linux simulation has a
+stand-in UART2 that reads back what was written (a loopback); the browser
+build has none (`not available in this environment`). Rust and Zig have the
+same `Uart` (`Uart::open` gives a `Result`, Zig's `Uart.open` a union of the
+UART and the refusal); C calls the generated `fmrb_uart_*` functions, with
+`fmrb_uart_write_s` and `fmrb_uart_refusal_s` in `fmrb.h`.
 
 ### Logging
 
@@ -753,7 +791,7 @@ carry its name (`app_screen_name`, or the file name without one). On the
 simulation, for `hello`:
 
 ```
-wasm: runtime started (pool 256 KB at ..., 122 boundary functions, ...)     # the first wasm app
+wasm: runtime started (pool 256 KB at ..., 156 boundary functions, ...)     # the first wasm app
 wasm: [TinyGo hello] loaded /app/tinygo/hello.app.wasm (7538 bytes, memory 2 pages, up to N, shared pool used N) on_create on_update on_event
 TinyGo hello: hello: started                                                 # the app's own LogInfo
 wasm: [TinyGo hello] ended (memory 2 pages)
@@ -784,7 +822,7 @@ trap, as above).
 
 - `tinygo/fmrb/raw` has the whole boundary (generated); the `fmrb` package
   wraps the common part in Go shapes (drawing, text and fonts, images, the
-  app's information, the clock, notes, whole-file FmrbFile, the log). For the
+  app's information, the clock, notes, whole-file FmrbFile, UART, the log). For the
   rest call `raw` directly.
 - The hook and record shapes are provisional and may change with the firmware.
 - Rust and Zig: the hand-written layers wrap the same common part as TinyGo;

@@ -11,6 +11,6 @@ package raw
 // It adds no code and no data to the app.
 
 /*
-__asm__(".section .custom_section.fmrb.sdk,\"\",@\n.ascii \"0.1.0\"\n");
+__asm__(".section .custom_section.fmrb.sdk,\"\",@\n.ascii \"0.1.1\"\n");
 */
 import "C"

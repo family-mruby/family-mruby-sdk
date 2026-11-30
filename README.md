@@ -22,7 +22,7 @@ names and shapes may still change.
 | C | the headers of `c/` (copied, or a git submodule) | `zig cc` or clang, one line (or a small Makefile) | `hello`, `tour` |
 
 Every language offers the same functions (drawing, text, pictures, sound,
-files, the log, clocks, the app's information, input), generated from the
+files, a UART, the log, clocks, the app's information, input), generated from the
 firmware's own definitions, with a hand-written layer that makes them feel
 natural in that language. The SDK's version goes into the `.wasm` (a custom
 section, `fmrb.sdk`); the firmware names it when it refuses an app made with
@@ -73,17 +73,17 @@ of an app, the hooks and the troubleshooting table are in the guide.
 Every language has `tour`: hello plus a tour of the main functions over
 ten pages (shapes, text and Japanese text, a picture, sprites, tiles,
 sound with an FMSQ tune and a WAV voice, files, pointer drawing and typed keys,
-the app's information and clocks, the clipboard and the app's own wasm
-numbers) with the same content and screen in each language, down to the
+the app's information and clocks, the clipboard, the app's own wasm
+numbers and a UART) with the same content and screen in each language, down to the
 pixel, so they can be compared. Every language also has `hello`
 (the smallest app, the one the guide builds).
 
-| tour | Size of the .wasm (SDK 0.1.0) |
+| tour | Size of the .wasm (SDK 0.1.1) |
 |---|---|
-| TinyGo | 29,329 B |
-| Rust | 25,389 B |
-| Zig | 24,162 B |
-| C | 14,462 B |
+| TinyGo | 32,429 B |
+| Rust | 28,052 B |
+| Zig | 26,680 B |
+| C | 16,864 B |
 
 In a checkout of this repository the samples are built by the scripts the
 SDK's maintainers use (Ruby 3.x; output in `<language>/build/`, or `-o
@@ -115,6 +115,7 @@ ruby c/build.rb hello
   the `.app.toml`, every language's project and build, troubleshooting (in Japanese:
   [docs/getting_started.ja.md](docs/getting_started.ja.md))
 - [docs/tour.md](docs/tour.md): the specification of the `tour` sample
+- [CHANGELOG.md](CHANGELOG.md): what each version added or changed
 
 ## License
 

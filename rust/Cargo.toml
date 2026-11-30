@@ -5,7 +5,7 @@
 # file an app copies into its own crate).
 [package]
 name = "family-mruby-sdk"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 description = "Write Family mruby apps in Rust (wasm32-unknown-unknown)"

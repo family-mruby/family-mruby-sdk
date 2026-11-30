@@ -99,6 +99,12 @@ The C header copied here is the English-only rendering of fmruby-core's
 `sdk/c/fmrb_boundary.h` (the same template without the Japanese half of each
 description), so this repository stays ASCII.
 
+Functions that fmruby-core keeps for Ruby apps only (marked `%a{fmrb.ruby}`
+in its `sig/`, such as `FmrbFile.secret_path?`, which the remote shell
+uses) are left out of `boundary.json`, the C header and the ABI hash, so
+they never come to the SDK: the SDK's function count can be lower than the
+firmware's.
+
 ## Adding a language
 
 Put its templates under `tools/templates/<lang>/`, list them in `OUTPUTS` of
@@ -169,5 +175,7 @@ Not done yet; no tag has been made.
 3. `ruby tools/check_bindings.rb --examples` (builds every language's
    samples and checks them); check them on a firmware built from the
    matching fmruby-core.
-4. Commit, then `git tag vX.Y.Z` and `git tag tinygo/vX.Y.Z`, and push the
+4. Add the version's section to `CHANGELOG.md` (what was added or
+   changed, from step 2's list).
+5. Commit, then `git tag vX.Y.Z` and `git tag tinygo/vX.Y.Z`, and push the
    commit and both tags.

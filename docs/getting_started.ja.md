@@ -105,7 +105,7 @@ tinygo build -target=fmrb.json -o hello.app.wasm .
 
 | パッケージ | 中身 |
 |---|---|
-| `github.com/family-mruby/family-mruby-sdk/tinygo/fmrb` | フック、`Window` (描画・スプライト・タイル)、`App` (クリップボード・統計も)、音 (音符・FMSQ の曲・WAV)、ファイル、ログ |
+| `github.com/family-mruby/family-mruby-sdk/tinygo/fmrb` | フック、`Window` (描画・スプライト・タイル)、`App` (クリップボード・統計も)、音 (音符・FMSQ の曲・WAV)、ファイル、UART、ログ |
 | `github.com/family-mruby/family-mruby-sdk/tinygo/fmrb/raw` | 境界のすべての関数・レコード・選択肢 (生成物) |
 
 SDK のリポジトリ (<https://github.com/family-mruby/family-mruby-sdk>) には言語ごとのサンプル
@@ -174,8 +174,8 @@ func main() {}
 `main` は空のままにする。フックを呼ぶのはファームウェアで、アプリ側にループは無い。
 
 SDK の `tinygo/examples/tour` はもう一歩進んだサンプルで、図形・日本語の文字・画像・スプライト・タイル・音・
-FMSQ の曲と WAV の声・ファイル・ポインタで描く線・打ったキー・時計・クリップボード・アプリの情報と wasm の数値を
-10 ページで見せる。SDK のどの言語でも同じアプリ (C は `c/examples/tour/app.c`。仕様は `docs/tour.md`) なので、
+FMSQ の曲と WAV の声・ファイル・ポインタで描く線・打ったキー・時計・クリップボード・アプリの情報と wasm の数値・
+UART を 10 ページで見せる。SDK のどの言語でも同じアプリ (C は `c/examples/tour/app.c`。仕様は `docs/tour.md`) なので、
 言語ごとの書き方を比べる場所にもなる。`fmrb` パッケージがラップしていないものは `fmrb/raw` にある (生成物。境界の
 関数 1 つに Go の関数 1 つ。例 `raw.GfxFillArc`)。
 
@@ -204,6 +204,9 @@ FMSQ の曲と WAV の声・ファイル・ポインタで描く線・打った�
   `FillTriangle`・`SetPixel`。
 - 文字: `DrawText(x, y, text, color)` (背景は透明)、`DrawTextBg(..., bg)`、`SetTextSize(1..4)`。既定の
   フォントは 6x8 ドットの ASCII。日本語のフォントは TinyGo のパッケージにまだ入っていない。
+- タイルと絵: `DrawTile` はスプライトの絵の一部を描き、`DrawTileScaled` は同じ物を大きく・小さく描く (倍率 2〜32、
+  -2〜-32 で 1/2〜1/32)。`WriteSpriteImage` はスプライトの絵に RGB332 の画素を書く。`PictureInfo(path)` は PNG・
+  BMP を解かずに大きさを読む。
 - 描画領域を消すには塗りつぶす: `FillRect(0, 0, AreaWidth(), AreaHeight(), bg)`。`Window.Clear` は
   キャンバス全体 (枠とタイトルバーも) を塗るので、全画面のアプリ専用と考える。
 - **色**は 8 ビット (RGB332: 赤 3 ビット・緑 3 ビット・青 2 ビット)。`fmrb.RGB(r, g, b)` に 0〜255 の値を
@@ -251,6 +254,32 @@ tour の音のページ (`tinygo/examples/tour`) が両方を行っている。
 fmrb.FileWrite("/home/hello.txt", []byte("hi"))
 if data, ok := fmrb.FileRead("/home/hello.txt"); ok { ... }
 ```
+
+### UART
+
+`fmrb.OpenUart(unit, txdPin, rxdPin, baudrate)` はボードのピンのシリアルを開く (8N1、受信のバッファ 4 KB。使わない
+ピンは -1)。`OpenUartWith` はデータビット・ストップビット・パリティ・バッファの大きさも取る。2 つ目の戻り値は開けたら
+0、開けなければその理由で、`why.Text()` が言葉にする (Ruby の例外と同じ文)。**読む側は待たない**: `Read(buf)` と
+`ReadLine(buf)` は、届くまでは何も返さないので、`OnUpdate` で毎回呼ぶ。`Write` と `WriteString` は送り出すまで待つ。
+
+```go
+u, why := fmrb.OpenUart(2, 47, 48, 115200)
+if why != 0 {
+	fmrb.LogWarn("uart: " + why.Text())
+	return
+}
+u.WriteString("hello\n")
+var buf [64]byte
+if n, ok := u.ReadLine(buf[:]); ok { ... buf[:n] ... }
+u.Close()
+```
+
+アプリが開ける番号とピンはボードで違う (`fmrb.UartUnitMask()` が番号ごとのビット)。UART0 とシステムが使う番号、
+システムやほかのアプリが持っているピンは断られる。アプリが終わるとファームウェアが閉じる。Linux の sim には書いた
+物がそのまま読める偽物の UART2 (ループバック) があり、ブラウザ版には UART が無い (`not available in this
+environment`)。Rust と Zig にも同じ `Uart` がある (Rust の `Uart::open` は `Result`、Zig の `Uart.open` は UART と
+断った理由の union を返す)。C は生成された `fmrb_uart_*` を呼び、`fmrb.h` に `fmrb_uart_write_s` と
+`fmrb_uart_refusal_s` がある。
 
 ### ログ
 
@@ -668,7 +697,7 @@ wasm のエンジンのログは、どれも `wasm:` で始まる。アプリ自
 (`app_screen_name`、無ければファイル名) が付く。sim で `hello` を動かしたときの行:
 
 ```
-wasm: runtime started (pool 256 KB at ..., 122 boundary functions, ...)     # the first wasm app
+wasm: runtime started (pool 256 KB at ..., 156 boundary functions, ...)     # the first wasm app
 wasm: [TinyGo hello] loaded /app/tinygo/hello.app.wasm (7538 bytes, memory 2 pages, up to N, shared pool used N) on_create on_update on_event
 TinyGo hello: hello: started                                                 # the app's own LogInfo
 wasm: [TinyGo hello] ended (memory 2 pages)
@@ -691,7 +720,7 @@ Rust の `app!` マクロ、Zig のモジュールは自動で入れ、C のア�
 ## 9. 今の制約
 
 - `tinygo/fmrb/raw` は境界の全部を持つ (生成物)。`fmrb` パッケージはそのうちよく使う部分を Go らしい形に
-  ラップしている (描画、文字とフォント、画像、アプリの情報、時計、音、ファイル全体の FmrbFile、ログ)。ほかは
+  ラップしている (描画、文字とフォント、画像、アプリの情報、時計、音、ファイル全体の FmrbFile、UART、ログ)。ほかは
   `raw` を直接呼ぶ。
 - フックとレコードの形は暫定で、ファームウェアに合わせて変わることがある。
 - Rust と Zig: 手書きの層がラップするのは TinyGo と同じよく使う部分。どちらもアロケータを使わない (文字列は固定の

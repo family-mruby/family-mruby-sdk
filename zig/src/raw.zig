@@ -14,7 +14,7 @@
 //! Pointers are optional: null is C's NULL (a size query).
 
 /// This SDK's version (VERSION).
-pub const sdk_version = "0.1.0";
+pub const sdk_version = "0.1.1";
 
 /// The module's custom section fmrb.zig puts sdk_version in (the firmware
 /// names the version when it refuses an app that imports a function it
