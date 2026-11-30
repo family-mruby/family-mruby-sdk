@@ -8,7 +8,7 @@ const SDKVersion = "0.1.0"
 
 // ABIHash changes whenever a function, a record or a hook of the boundary
 // changes (FMRB_ABI_HASH in the C header).
-const ABIHash uint32 = 0x84e75e43
+const ABIHash uint32 = 0x42fa87aa
 
 // Results of the boundary functions.
 const (
@@ -225,6 +225,58 @@ type GfxImageInfoRecord struct {
 	ID     uint16
 	Width  uint16
 	Height uint16
+}
+
+// GfxPictureInfoRecord is FmrbGfx::picture_info (fmrb_gfx_picture_info_t, 13 bytes,
+// packed: a Go struct would be laid out differently, so it is the bytes and
+// each field has a getter and a setter).
+type GfxPictureInfoRecord [13]byte
+
+func (r *GfxPictureInfoRecord) Width() uint16 {
+	return uint16(r[0]) | uint16(r[1])<<8
+}
+func (r *GfxPictureInfoRecord) SetWidth(v uint16) {
+	u := uint16(v)
+	r[0] = byte(u)
+	r[1] = byte(u >> 8)
+}
+
+func (r *GfxPictureInfoRecord) Height() uint16 {
+	return uint16(r[2]) | uint16(r[3])<<8
+}
+func (r *GfxPictureInfoRecord) SetHeight(v uint16) {
+	u := uint16(v)
+	r[2] = byte(u)
+	r[3] = byte(u >> 8)
+}
+
+func (r *GfxPictureInfoRecord) Format() uint8 {
+	return uint8(r[4])
+}
+func (r *GfxPictureInfoRecord) SetFormat(v uint8) {
+	r[4] = byte(v)
+}
+
+func (r *GfxPictureInfoRecord) Bytes() uint32 {
+	return uint32(r[5]) | uint32(r[6])<<8 | uint32(r[7])<<16 | uint32(r[8])<<24
+}
+func (r *GfxPictureInfoRecord) SetBytes(v uint32) {
+	u := uint32(v)
+	r[5] = byte(u)
+	r[6] = byte(u >> 8)
+	r[7] = byte(u >> 16)
+	r[8] = byte(u >> 24)
+}
+
+func (r *GfxPictureInfoRecord) Mtime() uint32 {
+	return uint32(r[9]) | uint32(r[10])<<8 | uint32(r[11])<<16 | uint32(r[12])<<24
+}
+func (r *GfxPictureInfoRecord) SetMtime(v uint32) {
+	u := uint32(v)
+	r[9] = byte(u)
+	r[10] = byte(u >> 8)
+	r[11] = byte(u >> 16)
+	r[12] = byte(u >> 24)
 }
 
 // GfxCompositeRegionRecord is FmrbGfx::composite_region (fmrb_gfx_composite_region_t, 13 bytes,

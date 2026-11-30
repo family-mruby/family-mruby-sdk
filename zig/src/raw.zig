@@ -23,7 +23,7 @@ pub const sdk_section = "fmrb.sdk";
 
 /// Changes whenever a function, a record or a hook of the boundary changes
 /// (FMRB_ABI_HASH in the C header).
-pub const abi_hash: u32 = 0x84e75e43;
+pub const abi_hash: u32 = 0x42fa87aa;
 
 // Results of the boundary functions.
 pub const err_failed: i32 = -1;
@@ -209,6 +209,24 @@ pub const GfxImageInfo = extern struct {
         if (@offsetOf(GfxImageInfo, "id") != 0) @compileError("GfxImageInfo.id: not at 0");
         if (@offsetOf(GfxImageInfo, "width") != 2) @compileError("GfxImageInfo.width: not at 2");
         if (@offsetOf(GfxImageInfo, "height") != 4) @compileError("GfxImageInfo.height: not at 4");
+    }
+};
+
+/// FmrbGfx::picture_info (fmrb_gfx_picture_info_t, 13 bytes, packed: every field align(1)).
+pub const GfxPictureInfo = extern struct {
+    width: u16 align(1) = 0,
+    height: u16 align(1) = 0,
+    format: u8 align(1) = 0,
+    bytes: u32 align(1) = 0,
+    mtime: u32 align(1) = 0,
+
+    comptime {
+        if (@sizeOf(GfxPictureInfo) != 13) @compileError("GfxPictureInfo: not 13 bytes");
+        if (@offsetOf(GfxPictureInfo, "width") != 0) @compileError("GfxPictureInfo.width: not at 0");
+        if (@offsetOf(GfxPictureInfo, "height") != 2) @compileError("GfxPictureInfo.height: not at 2");
+        if (@offsetOf(GfxPictureInfo, "format") != 4) @compileError("GfxPictureInfo.format: not at 4");
+        if (@offsetOf(GfxPictureInfo, "bytes") != 5) @compileError("GfxPictureInfo.bytes: not at 5");
+        if (@offsetOf(GfxPictureInfo, "mtime") != 9) @compileError("GfxPictureInfo.mtime: not at 9");
     }
 };
 
@@ -435,7 +453,7 @@ pub extern "fmrb" fn app_wasm_stats(out: ?*AppWasmStats) i32;
 /// FmrbApp.wasm_app_stats(pid): How one wasm app is doing
 pub extern "fmrb" fn app_wasm_app_stats(pid: i32, out: ?*AppWasmAppStats) i32;
 
-/// FmrbApp.set_text_cursor(x, y, h): Tell where the text cursor is (for a PC's IME)
+/// FmrbApp.set_text_cursor(x, y, h): Tell where the text cursor is (for a PC IME)
 pub extern "fmrb" fn app_set_text_cursor(x: i32, y: i32, h: i32) i32;
 
 /// FmrbApp.audio_muted?(): Whether the machine is muted
@@ -633,6 +651,12 @@ pub extern "fmrb" fn gfx_delete_image(gfx: i32, image_id: i32) i32;
 /// FmrbGfx#draw_tile_raw(image_id, src_x, src_y, w, h, dst_x, dst_y): draw_tile with nothing left out
 pub extern "fmrb" fn gfx_draw_tile_raw(gfx: i32, image_id: i32, src_x: i32, src_y: i32, w: i32, h: i32, dst_x: i32, dst_y: i32) i32;
 
+/// FmrbGfx#draw_tile_scaled_raw(image_id, src_x, src_y, w, h, dst_x, dst_y, scale, clip_x, clip_y, clip_w, clip_h): draw_tile drawn larger or smaller
+pub extern "fmrb" fn gfx_draw_tile_scaled_raw(gfx: i32, image_id: i32, src_x: i32, src_y: i32, w: i32, h: i32, dst_x: i32, dst_y: i32, scale: i32, clip_x: i32, clip_y: i32, clip_w: i32, clip_h: i32) i32;
+
+/// FmrbGfx#picture_info(path): Read a picture file's width and height
+pub extern "fmrb" fn gfx_picture_info(gfx: i32, path: ?[*]const u8, path_len: i32, out: ?*GfxPictureInfo) i32;
+
 /// FmrbGfx#create_mask(width, height, data): Make a mask
 pub extern "fmrb" fn gfx_create_mask(gfx: i32, width: i32, height: i32, data: ?[*]const u8, data_len: i32) i32;
 
@@ -668,6 +692,9 @@ pub extern "fmrb" fn gfx_delete_sprite_image(gfx: i32, image_id: i32) i32;
 
 /// FmrbGfx#load_sprite_image(image_id, path): Read a PNG or BMP into a sprite image
 pub extern "fmrb" fn gfx_load_sprite_image(gfx: i32, image_id: i32, path: ?[*]const u8, path_len: i32) i32;
+
+/// FmrbGfx#write_sprite_image(image_id, x, y, w, h, pixels): Write RGB332 pixels into a sprite image
+pub extern "fmrb" fn gfx_write_sprite_image(gfx: i32, image_id: i32, x: i32, y: i32, w: i32, h: i32, pixels: ?[*]const u8, pixels_len: i32) i32;
 
 /// FmrbGfx#set_sprite_image_target(image_id): Draw into a sprite image
 pub extern "fmrb" fn gfx_set_sprite_image_target(gfx: i32, image_id: i32) i32;
@@ -733,3 +760,50 @@ pub extern "fmrb" fn log_warn_raw(msg: ?[*]const u8, msg_len: i32) i32;
 
 /// Log.error_raw(msg): error with nothing left out
 pub extern "fmrb" fn log_error_raw(msg: ?[*]const u8, msg_len: i32) i32;
+
+// ---- FmrbUart
+
+/// FmrbUart.open(unit, txd_pin, rxd_pin, baudrate, data_bits, stop_bits, parity, rx_buffer_size): Open a UART: 0 when opened, else why not
+pub extern "fmrb" fn uart_open(unit: i32, txd_pin: i32, rxd_pin: i32, baudrate: i32, data_bits: i32, stop_bits: i32, parity: i32, rx_buffer_size: i32) i32;
+
+/// FmrbUart.close(unit): Close it and give the pins back (true if closed)
+pub extern "fmrb" fn uart_close(unit: i32) i32;
+
+/// FmrbUart.read(unit, max): Read up to max received bytes, never waiting
+pub extern "fmrb" fn uart_read(unit: i32, max: i32, out: ?[*]u8, out_size: i32) i32;
+
+/// FmrbUart.read_line(unit): Read one line up to "\n" (nil when none)
+pub extern "fmrb" fn uart_read_line(unit: i32, out: ?[*]u8, out_size: i32) i32;
+
+/// FmrbUart.write(unit, data): Send bytes (4096 at most), waiting
+pub extern "fmrb" fn uart_write(unit: i32, data: ?[*]const u8, data_len: i32) i32;
+
+/// FmrbUart.bytes_available(unit): How many received bytes can be read
+pub extern "fmrb" fn uart_bytes_available(unit: i32) i32;
+
+/// FmrbUart.unget(unit, byte): Put one byte back in front (false when full)
+pub extern "fmrb" fn uart_unget(unit: i32, byte: i32) i32;
+
+/// FmrbUart.flush(unit): Wait until what was sent has gone out (1 s at most)
+pub extern "fmrb" fn uart_flush(unit: i32) i32;
+
+/// FmrbUart.clear_rx(unit): Empty the receive buffer
+pub extern "fmrb" fn uart_clear_rx(unit: i32) i32;
+
+/// FmrbUart.clear_tx(unit): Empty the send buffer (does nothing here)
+pub extern "fmrb" fn uart_clear_tx(unit: i32) i32;
+
+/// FmrbUart.send_break(unit, ms): Send a break for ms milliseconds
+pub extern "fmrb" fn uart_send_break(unit: i32, ms: i32) i32;
+
+/// FmrbUart.set_baudrate(unit, baudrate): Change the baud rate; returns the actual rate
+pub extern "fmrb" fn uart_set_baudrate(unit: i32, baudrate: i32) i32;
+
+/// FmrbUart.set_format(unit, data_bits, stop_bits, parity): Change data bits, stop bits and parity
+pub extern "fmrb" fn uart_set_format(unit: i32, data_bits: i32, stop_bits: i32, parity: i32) i32;
+
+/// FmrbUart.dropped(unit): Bytes dropped while the receive buffer was full
+pub extern "fmrb" fn uart_dropped(unit: i32) i32;
+
+/// FmrbUart.unit_mask(): The units an app may open, one bit each
+pub extern "fmrb" fn uart_unit_mask() i32;

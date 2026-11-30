@@ -51,7 +51,7 @@ extern "C" {
  * refuses an app that imports a function it lacks, before the app starts.
  */
 /** Hash of the function list and records; changes whenever one of them changes. */
-#define FMRB_ABI_HASH 0x84e75e43u
+#define FMRB_ABI_HASH 0x42fa87aau
 
 #define FMRB_BOUNDARY_ERR_FAILED (-1)
 #define FMRB_BOUNDARY_ERR_ARG    (-2)
@@ -127,6 +127,15 @@ typedef struct __attribute__((packed)) {
     uint16_t width;
     uint16_t height;
 } fmrb_gfx_image_info_t;
+
+/** FmrbGfx::picture_info (13 bytes, packed, little-endian) */
+typedef struct __attribute__((packed)) {
+    uint16_t width;
+    uint16_t height;
+    uint8_t format;
+    uint32_t bytes;
+    uint32_t mtime;
+} fmrb_gfx_picture_info_t;
 
 /** FmrbGfx::composite_region (13 bytes, packed, little-endian) */
 typedef struct __attribute__((packed)) {
@@ -532,7 +541,7 @@ FMRB_IMPORT("app_wasm_app_stats")
 int32_t fmrb_app_wasm_app_stats(int32_t pid, fmrb_app_wasm_app_stats_t *out);
 
 /**
- * Tell where the text cursor is (for a PC's IME)
+ * Tell where the text cursor is (for a PC IME)
  *
  * Ruby: FmrbApp.set_text_cursor(x, y, h)
  */
@@ -1124,6 +1133,25 @@ FMRB_IMPORT("gfx_draw_tile_raw")
 int32_t fmrb_gfx_draw_tile_raw(int32_t gfx, int32_t image_id, int32_t src_x, int32_t src_y, int32_t w, int32_t h, int32_t dst_x, int32_t dst_y);
 
 /**
+ * draw_tile drawn larger or smaller
+ *
+ * Ruby: FmrbGfx#draw_tile_scaled_raw(image_id, src_x, src_y, w, h, dst_x, dst_y, scale, clip_x, clip_y, clip_w, clip_h)
+ * @param gfx the FmrbGfx receiver number
+ */
+FMRB_IMPORT("gfx_draw_tile_scaled_raw")
+int32_t fmrb_gfx_draw_tile_scaled_raw(int32_t gfx, int32_t image_id, int32_t src_x, int32_t src_y, int32_t w, int32_t h, int32_t dst_x, int32_t dst_y, int32_t scale, int32_t clip_x, int32_t clip_y, int32_t clip_w, int32_t clip_h);
+
+/**
+ * Read a picture file's width and height
+ *
+ * Ruby: FmrbGfx#picture_info(path)
+ * @param gfx the FmrbGfx receiver number
+ * @return 1 when *out was filled, 0 when there is none (nil in Ruby)
+ */
+FMRB_IMPORT("gfx_picture_info")
+int32_t fmrb_gfx_picture_info(int32_t gfx, const char *path, int32_t path_len, fmrb_gfx_picture_info_t *out);
+
+/**
  * Make a mask
  *
  * Ruby: FmrbGfx#create_mask(width, height, data)
@@ -1232,6 +1260,15 @@ int32_t fmrb_gfx_delete_sprite_image(int32_t gfx, int32_t image_id);
  */
 FMRB_IMPORT("gfx_load_sprite_image")
 int32_t fmrb_gfx_load_sprite_image(int32_t gfx, int32_t image_id, const char *path, int32_t path_len);
+
+/**
+ * Write RGB332 pixels into a sprite image
+ *
+ * Ruby: FmrbGfx#write_sprite_image(image_id, x, y, w, h, pixels)
+ * @param gfx the FmrbGfx receiver number
+ */
+FMRB_IMPORT("gfx_write_sprite_image")
+int32_t fmrb_gfx_write_sprite_image(int32_t gfx, int32_t image_id, int32_t x, int32_t y, int32_t w, int32_t h, const uint8_t *pixels, int32_t pixels_len);
 
 /**
  * Draw into a sprite image
@@ -1422,6 +1459,139 @@ int32_t fmrb_log_warn_raw(const char *msg, int32_t msg_len);
  */
 FMRB_IMPORT("log_error_raw")
 int32_t fmrb_log_error_raw(const char *msg, int32_t msg_len);
+
+/**
+ * Open a UART: 0 when opened, else why not
+ *
+ * Ruby: FmrbUart.open(unit, txd_pin, rxd_pin, baudrate, data_bits, stop_bits, parity, rx_buffer_size)
+ * @return the value
+ */
+FMRB_IMPORT("uart_open")
+int32_t fmrb_uart_open(int32_t unit, int32_t txd_pin, int32_t rxd_pin, int32_t baudrate, int32_t data_bits, int32_t stop_bits, int32_t parity, int32_t rx_buffer_size);
+
+/**
+ * Close it and give the pins back (true if closed)
+ *
+ * Ruby: FmrbUart.close(unit)
+ * @return the answer, 1 or 0
+ */
+FMRB_IMPORT("uart_close")
+int32_t fmrb_uart_close(int32_t unit);
+
+/**
+ * Read up to max received bytes, never waiting
+ *
+ * Ruby: FmrbUart.read(unit, max)
+ * @return the full length of the result (more than out_size: cut short)
+ */
+FMRB_IMPORT("uart_read")
+int32_t fmrb_uart_read(int32_t unit, int32_t max, uint8_t *out, int32_t out_size);
+
+/**
+ * Read one line up to "\n" (nil when none)
+ *
+ * Ruby: FmrbUart.read_line(unit)
+ * @return the full length of the result (more than out_size: cut short)
+ *         FMRB_BOUNDARY_NONE for none (nil in Ruby)
+ */
+FMRB_IMPORT("uart_read_line")
+int32_t fmrb_uart_read_line(int32_t unit, uint8_t *out, int32_t out_size);
+
+/**
+ * Send bytes (4096 at most), waiting
+ *
+ * Ruby: FmrbUart.write(unit, data)
+ * @return the value
+ */
+FMRB_IMPORT("uart_write")
+int32_t fmrb_uart_write(int32_t unit, const uint8_t *data, int32_t data_len);
+
+/**
+ * How many received bytes can be read
+ *
+ * Ruby: FmrbUart.bytes_available(unit)
+ * @return the value
+ */
+FMRB_IMPORT("uart_bytes_available")
+int32_t fmrb_uart_bytes_available(int32_t unit);
+
+/**
+ * Put one byte back in front (false when full)
+ *
+ * Ruby: FmrbUart.unget(unit, byte)
+ * @return the answer, 1 or 0
+ */
+FMRB_IMPORT("uart_unget")
+int32_t fmrb_uart_unget(int32_t unit, int32_t byte);
+
+/**
+ * Wait until what was sent has gone out (1 s at most)
+ *
+ * Ruby: FmrbUart.flush(unit)
+ * @return the answer, 1 or 0
+ */
+FMRB_IMPORT("uart_flush")
+int32_t fmrb_uart_flush(int32_t unit);
+
+/**
+ * Empty the receive buffer
+ *
+ * Ruby: FmrbUart.clear_rx(unit)
+ */
+FMRB_IMPORT("uart_clear_rx")
+int32_t fmrb_uart_clear_rx(int32_t unit);
+
+/**
+ * Empty the send buffer (does nothing here)
+ *
+ * Ruby: FmrbUart.clear_tx(unit)
+ */
+FMRB_IMPORT("uart_clear_tx")
+int32_t fmrb_uart_clear_tx(int32_t unit);
+
+/**
+ * Send a break for ms milliseconds
+ *
+ * Ruby: FmrbUart.send_break(unit, ms)
+ */
+FMRB_IMPORT("uart_send_break")
+int32_t fmrb_uart_send_break(int32_t unit, int32_t ms);
+
+/**
+ * Change the baud rate; returns the actual rate
+ *
+ * Ruby: FmrbUart.set_baudrate(unit, baudrate)
+ * @return the value
+ */
+FMRB_IMPORT("uart_set_baudrate")
+int32_t fmrb_uart_set_baudrate(int32_t unit, int32_t baudrate);
+
+/**
+ * Change data bits, stop bits and parity
+ *
+ * Ruby: FmrbUart.set_format(unit, data_bits, stop_bits, parity)
+ * @return the answer, 1 or 0
+ */
+FMRB_IMPORT("uart_set_format")
+int32_t fmrb_uart_set_format(int32_t unit, int32_t data_bits, int32_t stop_bits, int32_t parity);
+
+/**
+ * Bytes dropped while the receive buffer was full
+ *
+ * Ruby: FmrbUart.dropped(unit)
+ * @return the value
+ */
+FMRB_IMPORT("uart_dropped")
+int32_t fmrb_uart_dropped(int32_t unit);
+
+/**
+ * The units an app may open, one bit each
+ *
+ * Ruby: FmrbUart.unit_mask()
+ * @return the value
+ */
+FMRB_IMPORT("uart_unit_mask")
+int32_t fmrb_uart_unit_mask(void);
 
 /* ---- what the app exports (the hooks; the firmware calls them) ----------
  *

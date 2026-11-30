@@ -146,7 +146,7 @@ unsafe extern "C" {
     /// FmrbApp.wasm_app_stats(pid): How one wasm app is doing
     pub fn app_wasm_app_stats(pid: i32, out: *mut AppWasmAppStats) -> i32;
 
-    /// FmrbApp.set_text_cursor(x, y, h): Tell where the text cursor is (for a PC's IME)
+    /// FmrbApp.set_text_cursor(x, y, h): Tell where the text cursor is (for a PC IME)
     pub fn app_set_text_cursor(x: i32, y: i32, h: i32) -> i32;
 
     /// FmrbApp.audio_muted?(): Whether the machine is muted
@@ -344,6 +344,12 @@ unsafe extern "C" {
     /// FmrbGfx#draw_tile_raw(image_id, src_x, src_y, w, h, dst_x, dst_y): draw_tile with nothing left out
     pub fn gfx_draw_tile_raw(gfx: i32, image_id: i32, src_x: i32, src_y: i32, w: i32, h: i32, dst_x: i32, dst_y: i32) -> i32;
 
+    /// FmrbGfx#draw_tile_scaled_raw(image_id, src_x, src_y, w, h, dst_x, dst_y, scale, clip_x, clip_y, clip_w, clip_h): draw_tile drawn larger or smaller
+    pub fn gfx_draw_tile_scaled_raw(gfx: i32, image_id: i32, src_x: i32, src_y: i32, w: i32, h: i32, dst_x: i32, dst_y: i32, scale: i32, clip_x: i32, clip_y: i32, clip_w: i32, clip_h: i32) -> i32;
+
+    /// FmrbGfx#picture_info(path): Read a picture file's width and height
+    pub fn gfx_picture_info(gfx: i32, path: *const u8, path_len: i32, out: *mut GfxPictureInfo) -> i32;
+
     /// FmrbGfx#create_mask(width, height, data): Make a mask
     pub fn gfx_create_mask(gfx: i32, width: i32, height: i32, data: *const u8, data_len: i32) -> i32;
 
@@ -379,6 +385,9 @@ unsafe extern "C" {
 
     /// FmrbGfx#load_sprite_image(image_id, path): Read a PNG or BMP into a sprite image
     pub fn gfx_load_sprite_image(gfx: i32, image_id: i32, path: *const u8, path_len: i32) -> i32;
+
+    /// FmrbGfx#write_sprite_image(image_id, x, y, w, h, pixels): Write RGB332 pixels into a sprite image
+    pub fn gfx_write_sprite_image(gfx: i32, image_id: i32, x: i32, y: i32, w: i32, h: i32, pixels: *const u8, pixels_len: i32) -> i32;
 
     /// FmrbGfx#set_sprite_image_target(image_id): Draw into a sprite image
     pub fn gfx_set_sprite_image_target(gfx: i32, image_id: i32) -> i32;
@@ -444,4 +453,51 @@ unsafe extern "C" {
 
     /// Log.error_raw(msg): error with nothing left out
     pub fn log_error_raw(msg: *const u8, msg_len: i32) -> i32;
+
+    // ---- FmrbUart
+
+    /// FmrbUart.open(unit, txd_pin, rxd_pin, baudrate, data_bits, stop_bits, parity, rx_buffer_size): Open a UART: 0 when opened, else why not
+    pub fn uart_open(unit: i32, txd_pin: i32, rxd_pin: i32, baudrate: i32, data_bits: i32, stop_bits: i32, parity: i32, rx_buffer_size: i32) -> i32;
+
+    /// FmrbUart.close(unit): Close it and give the pins back (true if closed)
+    pub fn uart_close(unit: i32) -> i32;
+
+    /// FmrbUart.read(unit, max): Read up to max received bytes, never waiting
+    pub fn uart_read(unit: i32, max: i32, out: *mut u8, out_size: i32) -> i32;
+
+    /// FmrbUart.read_line(unit): Read one line up to "\n" (nil when none)
+    pub fn uart_read_line(unit: i32, out: *mut u8, out_size: i32) -> i32;
+
+    /// FmrbUart.write(unit, data): Send bytes (4096 at most), waiting
+    pub fn uart_write(unit: i32, data: *const u8, data_len: i32) -> i32;
+
+    /// FmrbUart.bytes_available(unit): How many received bytes can be read
+    pub fn uart_bytes_available(unit: i32) -> i32;
+
+    /// FmrbUart.unget(unit, byte): Put one byte back in front (false when full)
+    pub fn uart_unget(unit: i32, byte: i32) -> i32;
+
+    /// FmrbUart.flush(unit): Wait until what was sent has gone out (1 s at most)
+    pub fn uart_flush(unit: i32) -> i32;
+
+    /// FmrbUart.clear_rx(unit): Empty the receive buffer
+    pub fn uart_clear_rx(unit: i32) -> i32;
+
+    /// FmrbUart.clear_tx(unit): Empty the send buffer (does nothing here)
+    pub fn uart_clear_tx(unit: i32) -> i32;
+
+    /// FmrbUart.send_break(unit, ms): Send a break for ms milliseconds
+    pub fn uart_send_break(unit: i32, ms: i32) -> i32;
+
+    /// FmrbUart.set_baudrate(unit, baudrate): Change the baud rate; returns the actual rate
+    pub fn uart_set_baudrate(unit: i32, baudrate: i32) -> i32;
+
+    /// FmrbUart.set_format(unit, data_bits, stop_bits, parity): Change data bits, stop bits and parity
+    pub fn uart_set_format(unit: i32, data_bits: i32, stop_bits: i32, parity: i32) -> i32;
+
+    /// FmrbUart.dropped(unit): Bytes dropped while the receive buffer was full
+    pub fn uart_dropped(unit: i32) -> i32;
+
+    /// FmrbUart.unit_mask(): The units an app may open, one bit each
+    pub fn uart_unit_mask() -> i32;
 }

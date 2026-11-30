@@ -223,7 +223,7 @@ func AppWasmStats(out unsafe.Pointer) int32
 //go:wasmimport fmrb app_wasm_app_stats
 func AppWasmAppStats(pid int32, out unsafe.Pointer) int32
 
-// AppSetTextCursor is FmrbApp.set_text_cursor(x, y, h): Tell where the text cursor is (for a PC's IME)
+// AppSetTextCursor is FmrbApp.set_text_cursor(x, y, h): Tell where the text cursor is (for a PC IME)
 //
 //go:wasmimport fmrb app_set_text_cursor
 func AppSetTextCursor(x int32, y int32, h int32) int32
@@ -549,6 +549,16 @@ func GfxDeleteImage(gfx int32, imageID int32) int32
 //go:wasmimport fmrb gfx_draw_tile_raw
 func GfxDrawTileRaw(gfx int32, imageID int32, srcX int32, srcY int32, w int32, h int32, dstX int32, dstY int32) int32
 
+// GfxDrawTileScaledRaw is FmrbGfx#draw_tile_scaled_raw(image_id, src_x, src_y, w, h, dst_x, dst_y, scale, clip_x, clip_y, clip_w, clip_h): draw_tile drawn larger or smaller
+//
+//go:wasmimport fmrb gfx_draw_tile_scaled_raw
+func GfxDrawTileScaledRaw(gfx int32, imageID int32, srcX int32, srcY int32, w int32, h int32, dstX int32, dstY int32, scale int32, clipX int32, clipY int32, clipW int32, clipH int32) int32
+
+// GfxPictureInfo is FmrbGfx#picture_info(path): Read a picture file's width and height
+//
+//go:wasmimport fmrb gfx_picture_info
+func GfxPictureInfo(gfx int32, path unsafe.Pointer, pathLen int32, out unsafe.Pointer) int32
+
 // GfxCreateMask is FmrbGfx#create_mask(width, height, data): Make a mask
 //
 //go:wasmimport fmrb gfx_create_mask
@@ -608,6 +618,11 @@ func GfxDeleteSpriteImage(gfx int32, imageID int32) int32
 //
 //go:wasmimport fmrb gfx_load_sprite_image
 func GfxLoadSpriteImage(gfx int32, imageID int32, path unsafe.Pointer, pathLen int32) int32
+
+// GfxWriteSpriteImage is FmrbGfx#write_sprite_image(image_id, x, y, w, h, pixels): Write RGB332 pixels into a sprite image
+//
+//go:wasmimport fmrb gfx_write_sprite_image
+func GfxWriteSpriteImage(gfx int32, imageID int32, x int32, y int32, w int32, h int32, pixels unsafe.Pointer, pixelsLen int32) int32
 
 // GfxSetSpriteImageTarget is FmrbGfx#set_sprite_image_target(image_id): Draw into a sprite image
 //
@@ -715,3 +730,80 @@ func LogWarnRaw(msg unsafe.Pointer, msgLen int32) int32
 //
 //go:wasmimport fmrb log_error_raw
 func LogErrorRaw(msg unsafe.Pointer, msgLen int32) int32
+
+// ---- FmrbUart
+
+// UartOpen is FmrbUart.open(unit, txd_pin, rxd_pin, baudrate, data_bits, stop_bits, parity, rx_buffer_size): Open a UART: 0 when opened, else why not
+//
+//go:wasmimport fmrb uart_open
+func UartOpen(unit int32, txdPin int32, rxdPin int32, baudrate int32, dataBits int32, stopBits int32, parity int32, rxBufferSize int32) int32
+
+// UartClose is FmrbUart.close(unit): Close it and give the pins back (true if closed)
+//
+//go:wasmimport fmrb uart_close
+func UartClose(unit int32) int32
+
+// UartRead is FmrbUart.read(unit, max): Read up to max received bytes, never waiting
+//
+//go:wasmimport fmrb uart_read
+func UartRead(unit int32, max int32, out unsafe.Pointer, outSize int32) int32
+
+// UartReadLine is FmrbUart.read_line(unit): Read one line up to "\n" (nil when none)
+//
+//go:wasmimport fmrb uart_read_line
+func UartReadLine(unit int32, out unsafe.Pointer, outSize int32) int32
+
+// UartWrite is FmrbUart.write(unit, data): Send bytes (4096 at most), waiting
+//
+//go:wasmimport fmrb uart_write
+func UartWrite(unit int32, data unsafe.Pointer, dataLen int32) int32
+
+// UartBytesAvailable is FmrbUart.bytes_available(unit): How many received bytes can be read
+//
+//go:wasmimport fmrb uart_bytes_available
+func UartBytesAvailable(unit int32) int32
+
+// UartUnget is FmrbUart.unget(unit, byte): Put one byte back in front (false when full)
+//
+//go:wasmimport fmrb uart_unget
+func UartUnget(unit int32, byte int32) int32
+
+// UartFlush is FmrbUart.flush(unit): Wait until what was sent has gone out (1 s at most)
+//
+//go:wasmimport fmrb uart_flush
+func UartFlush(unit int32) int32
+
+// UartClearRx is FmrbUart.clear_rx(unit): Empty the receive buffer
+//
+//go:wasmimport fmrb uart_clear_rx
+func UartClearRx(unit int32) int32
+
+// UartClearTx is FmrbUart.clear_tx(unit): Empty the send buffer (does nothing here)
+//
+//go:wasmimport fmrb uart_clear_tx
+func UartClearTx(unit int32) int32
+
+// UartSendBreak is FmrbUart.send_break(unit, ms): Send a break for ms milliseconds
+//
+//go:wasmimport fmrb uart_send_break
+func UartSendBreak(unit int32, ms int32) int32
+
+// UartSetBaudrate is FmrbUart.set_baudrate(unit, baudrate): Change the baud rate; returns the actual rate
+//
+//go:wasmimport fmrb uart_set_baudrate
+func UartSetBaudrate(unit int32, baudrate int32) int32
+
+// UartSetFormat is FmrbUart.set_format(unit, data_bits, stop_bits, parity): Change data bits, stop bits and parity
+//
+//go:wasmimport fmrb uart_set_format
+func UartSetFormat(unit int32, dataBits int32, stopBits int32, parity int32) int32
+
+// UartDropped is FmrbUart.dropped(unit): Bytes dropped while the receive buffer was full
+//
+//go:wasmimport fmrb uart_dropped
+func UartDropped(unit int32) int32
+
+// UartUnitMask is FmrbUart.unit_mask(): The units an app may open, one bit each
+//
+//go:wasmimport fmrb uart_unit_mask
+func UartUnitMask() int32

@@ -14,7 +14,7 @@ pub const SDK_VERSION_SECTION: [u8; 5] = *b"0.1.0";
 
 /// Changes whenever a function, a record or a hook of the boundary changes
 /// (FMRB_ABI_HASH in the C header).
-pub const ABI_HASH: u32 = 0x84e75e43;
+pub const ABI_HASH: u32 = 0x42fa87aa;
 
 // Results of the boundary functions.
 pub const ERR_FAILED: i32 = -1;
@@ -194,6 +194,23 @@ const _: () = assert!(core::mem::size_of::<GfxImageInfo>() == 6);
 const _: () = assert!(core::mem::offset_of!(GfxImageInfo, id) == 0);
 const _: () = assert!(core::mem::offset_of!(GfxImageInfo, width) == 2);
 const _: () = assert!(core::mem::offset_of!(GfxImageInfo, height) == 4);
+
+/// FmrbGfx::picture_info (fmrb_gfx_picture_info_t, 13 bytes, packed).
+#[repr(C, packed)]
+#[derive(Clone, Copy, Default)]
+pub struct GfxPictureInfo {
+    pub width: u16,
+    pub height: u16,
+    pub format: u8,
+    pub bytes: u32,
+    pub mtime: u32,
+}
+const _: () = assert!(core::mem::size_of::<GfxPictureInfo>() == 13);
+const _: () = assert!(core::mem::offset_of!(GfxPictureInfo, width) == 0);
+const _: () = assert!(core::mem::offset_of!(GfxPictureInfo, height) == 2);
+const _: () = assert!(core::mem::offset_of!(GfxPictureInfo, format) == 4);
+const _: () = assert!(core::mem::offset_of!(GfxPictureInfo, bytes) == 5);
+const _: () = assert!(core::mem::offset_of!(GfxPictureInfo, mtime) == 9);
 
 /// FmrbGfx::composite_region (fmrb_gfx_composite_region_t, 13 bytes, packed).
 #[repr(C, packed)]
