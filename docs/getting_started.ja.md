@@ -698,7 +698,7 @@ wasm のエンジンのログは、どれも `wasm:` で始まる。アプリ自
 
 ```
 wasm: runtime started (pool 256 KB at ..., 156 boundary functions, ...)     # the first wasm app
-wasm: [TinyGo hello] loaded /app/tinygo/hello.app.wasm (7538 bytes, memory 2 pages, up to N, shared pool used N) on_create on_update on_event
+wasm: [TinyGo hello] loaded /app/mine/hello.app.wasm (7538 bytes, memory 2 pages, up to N, shared pool used N) on_create on_update on_event
 TinyGo hello: hello: started                                                 # the app's own LogInfo
 wasm: [TinyGo hello] ended (memory 2 pages)
 wasm: runtime ended (pool high mark N of 261608 bytes)                       # the last wasm app
