@@ -7,9 +7,17 @@ specification; a new language's tour follows it exactly. The four are
 `tinygo/examples/tour/main.go`, `rust/examples/tour/src/lib.rs`,
 `zig/examples/tour/app.zig` and `c/examples/tour/app.c` (TinyGo and C were
 the first, the references; the C one uses the SDK's helper header
-`c/fmrb.h`). It is modelled on fmruby-core's MicroPython demo
-(`flash/app/python/python.app.py`), limited to what the boundary offers to
-every language.
+`c/fmrb.h`). It was modelled on fmruby-core's MicroPython demo, limited to
+what the boundary offers to every language.
+
+The languages the firmware runs from source have the same tour, in
+fmruby-core's `flash/app/`: `lua/tour.app.lua` (`Lua tour`),
+`python/tour.app.py` (`Python tour`, MicroPython) and `mruby/tour.app.rb`
+(`mruby tour`, an ordinary FmrbApp app). They are not part of the SDK and
+differ from this file only where a language has no such thing: the `SDK`
+line of the Text page shows the interpreter's version, the app's own wasm
+numbers on System+ answer none (`-`), and the toml on System is found by
+the script's own extension.
 
 `hello` stays the smallest getting-started app in every language; it is not
 part of this specification.
@@ -17,7 +25,8 @@ part of this specification.
 ## Window and colors
 
 - `.app.toml`: `app_screen_name = "<Language> tour"` (`TinyGo tour`,
-  `C tour`, `Rust tour`, `Zig tour`), `language = "<language>"`, window
+  `C tour`, `Rust tour`, `Zig tour`; `Lua tour`, `Python tour`,
+  `mruby tour`), `language = "<language>"`, window
   230 x 175 at (45, 30). The drawer's area is then 228 x 163; the pages
   below are laid out for it. The SDK version is in the `.wasm` (the custom
   section `fmrb.sdk`).
