@@ -178,7 +178,7 @@ warning when it fails).
   `delete_all_sprites`.
 
 **5 Tiles**: `/usr/share/sprites/flappy/tilesheet.png` (64 x 32, 4 x 2 tiles
-of 16 x 16; 0 bird_up, 1 bird_down, 2 pipe (body), 3 pipe cap (in the top 8
+of 16 x 16; 0 bird_up, 1 bird_down, 2 pipe (body), 3 pipe cap (in the bottom 8
 rows), 4 grass, 5 bird_body, 6 and 7 empty) as a small map.
 
 - On the first visit: sync it, `create_sprite_image(64, 32, 0x00, 1)` and
