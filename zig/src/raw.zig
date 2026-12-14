@@ -23,7 +23,7 @@ pub const sdk_section = "fmrb.sdk";
 
 /// Changes whenever a function, a record or a hook of the boundary changes
 /// (FMRB_ABI_HASH in the C header).
-pub const abi_hash: u32 = 0x42fa87aa;
+pub const abi_hash: u32 = 0xf340f801;
 
 // Results of the boundary functions.
 pub const err_failed: i32 = -1;
@@ -699,6 +699,9 @@ pub extern "fmrb" fn gfx_write_sprite_image(gfx: i32, image_id: i32, x: i32, y: 
 /// FmrbGfx#set_sprite_image_target(image_id): Draw into a sprite image
 pub extern "fmrb" fn gfx_set_sprite_image_target(gfx: i32, image_id: i32) i32;
 
+/// FmrbGfx#set_sprite_image_transparent(image_id, transparent_color, use_transparent): Change a sprite image's see-through colour
+pub extern "fmrb" fn gfx_set_sprite_image_transparent(gfx: i32, image_id: i32, transparent_color: i32, use_transparent: i32) i32;
+
 /// FmrbGfx#create_sprite_instance(image_ids, x, y, z): Place sprite images on the canvas
 pub extern "fmrb" fn gfx_create_sprite_instance(gfx: i32, image_ids: ?[*]const u16, image_ids_count: i32, x: i32, y: i32, z: i32) i32;
 
@@ -713,6 +716,9 @@ pub extern "fmrb" fn gfx_set_sprite_visible(gfx: i32, instance_id: i32, visible:
 
 /// FmrbGfx#set_sprite_frame(instance_id, frame): Which frame a placed sprite shows
 pub extern "fmrb" fn gfx_set_sprite_frame(gfx: i32, instance_id: i32, frame: i32) i32;
+
+/// FmrbGfx#set_sprite_source(instance_id, x, y, w, h): Show only a rect of a placed sprite's image
+pub extern "fmrb" fn gfx_set_sprite_source(gfx: i32, instance_id: i32, x: i32, y: i32, w: i32, h: i32) i32;
 
 /// FmrbGfx#delete_all_sprites(): Let go of every sprite on this canvas
 pub extern "fmrb" fn gfx_delete_all_sprites(gfx: i32) i32;

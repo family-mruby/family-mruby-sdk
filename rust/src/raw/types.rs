@@ -14,7 +14,7 @@ pub const SDK_VERSION_SECTION: [u8; 5] = *b"0.1.1";
 
 /// Changes whenever a function, a record or a hook of the boundary changes
 /// (FMRB_ABI_HASH in the C header).
-pub const ABI_HASH: u32 = 0x42fa87aa;
+pub const ABI_HASH: u32 = 0xf340f801;
 
 // Results of the boundary functions.
 pub const ERR_FAILED: i32 = -1;

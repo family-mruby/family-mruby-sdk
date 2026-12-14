@@ -518,6 +518,11 @@ pub const Gfx = struct {
     pub fn setSpriteFrame(g: Gfx, s: Sprite, frame: i32) void {
         _ = raw.gfx_set_sprite_frame(g.id, s.id, frame);
     }
+    /// Shows only the rect (x, y, w, h) of a placed sprite's image, cut to
+    /// the image, at its position; w or h of 0 shows all of it.
+    pub fn setSpriteSource(g: Gfx, s: Sprite, x: i32, y: i32, w: i32, h: i32) void {
+        _ = raw.gfx_set_sprite_source(g.id, s.id, x, y, w, h);
+    }
     pub fn deleteSprite(g: Gfx, s: Sprite) void {
         _ = raw.gfx_delete_sprite_instance(g.id, s.id);
     }

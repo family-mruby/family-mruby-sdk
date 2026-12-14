@@ -730,6 +730,11 @@ impl Gfx {
     pub fn set_sprite_frame(self, s: Sprite, frame: i32) {
         unsafe { raw::gfx_set_sprite_frame(self.0, s.0, frame) };
     }
+    /// Shows only the rect (x, y, w, h) of a placed sprite's image, cut to
+    /// the image, at its position; w or h of 0 shows all of it.
+    pub fn set_sprite_source(self, s: Sprite, x: i32, y: i32, w: i32, h: i32) {
+        unsafe { raw::gfx_set_sprite_source(self.0, s.0, x, y, w, h) };
+    }
     pub fn delete_sprite(self, s: Sprite) {
         unsafe { raw::gfx_delete_sprite_instance(self.0, s.0) };
     }

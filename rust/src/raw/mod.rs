@@ -392,6 +392,9 @@ unsafe extern "C" {
     /// FmrbGfx#set_sprite_image_target(image_id): Draw into a sprite image
     pub fn gfx_set_sprite_image_target(gfx: i32, image_id: i32) -> i32;
 
+    /// FmrbGfx#set_sprite_image_transparent(image_id, transparent_color, use_transparent): Change a sprite image's see-through colour
+    pub fn gfx_set_sprite_image_transparent(gfx: i32, image_id: i32, transparent_color: i32, use_transparent: i32) -> i32;
+
     /// FmrbGfx#create_sprite_instance(image_ids, x, y, z): Place sprite images on the canvas
     pub fn gfx_create_sprite_instance(gfx: i32, image_ids: *const u16, image_ids_count: i32, x: i32, y: i32, z: i32) -> i32;
 
@@ -406,6 +409,9 @@ unsafe extern "C" {
 
     /// FmrbGfx#set_sprite_frame(instance_id, frame): Which frame a placed sprite shows
     pub fn gfx_set_sprite_frame(gfx: i32, instance_id: i32, frame: i32) -> i32;
+
+    /// FmrbGfx#set_sprite_source(instance_id, x, y, w, h): Show only a rect of a placed sprite's image
+    pub fn gfx_set_sprite_source(gfx: i32, instance_id: i32, x: i32, y: i32, w: i32, h: i32) -> i32;
 
     /// FmrbGfx#delete_all_sprites(): Let go of every sprite on this canvas
     pub fn gfx_delete_all_sprites(gfx: i32) -> i32;

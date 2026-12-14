@@ -629,6 +629,11 @@ func GfxWriteSpriteImage(gfx int32, imageID int32, x int32, y int32, w int32, h 
 //go:wasmimport fmrb gfx_set_sprite_image_target
 func GfxSetSpriteImageTarget(gfx int32, imageID int32) int32
 
+// GfxSetSpriteImageTransparent is FmrbGfx#set_sprite_image_transparent(image_id, transparent_color, use_transparent): Change a sprite image's see-through colour
+//
+//go:wasmimport fmrb gfx_set_sprite_image_transparent
+func GfxSetSpriteImageTransparent(gfx int32, imageID int32, transparentColor int32, useTransparent int32) int32
+
 // GfxCreateSpriteInstance is FmrbGfx#create_sprite_instance(image_ids, x, y, z): Place sprite images on the canvas
 //
 //go:wasmimport fmrb gfx_create_sprite_instance
@@ -653,6 +658,11 @@ func GfxSetSpriteVisible(gfx int32, instanceID int32, visible int32) int32
 //
 //go:wasmimport fmrb gfx_set_sprite_frame
 func GfxSetSpriteFrame(gfx int32, instanceID int32, frame int32) int32
+
+// GfxSetSpriteSource is FmrbGfx#set_sprite_source(instance_id, x, y, w, h): Show only a rect of a placed sprite's image
+//
+//go:wasmimport fmrb gfx_set_sprite_source
+func GfxSetSpriteSource(gfx int32, instanceID int32, x int32, y int32, w int32, h int32) int32
 
 // GfxDeleteAllSprites is FmrbGfx#delete_all_sprites(): Let go of every sprite on this canvas
 //

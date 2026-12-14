@@ -583,6 +583,12 @@ func (g Gfx) SetSpriteVisible(s Sprite, visible bool) {
 // SetSpriteFrame picks which frame a placed sprite shows (0: the first).
 func (g Gfx) SetSpriteFrame(s Sprite, frame int32) { raw.GfxSetSpriteFrame(int32(g), int32(s), frame) }
 
+// SetSpriteSource shows only the rect (x, y, w, h) of a placed sprite's
+// image, cut to the image, at its position; w or h of 0 shows all of it.
+func (g Gfx) SetSpriteSource(s Sprite, x, y, w, h int32) {
+	raw.GfxSetSpriteSource(int32(g), int32(s), x, y, w, h)
+}
+
 func (g Gfx) DeleteSprite(s Sprite) { raw.GfxDeleteSpriteInstance(int32(g), int32(s)) }
 
 // DeleteAllSprites lets go of every placed sprite and sprite image of the
