@@ -52,7 +52,7 @@ const keys = [n_pages][]const u8{
     "C: clipboard  U: try UART2",
 };
 const scale = [_]i32{ 262, 294, 330, 349, 392, 440, 494, 523 };
-const sprite_files = [4][]const u8{ "enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b" };
+const sprite_files = [2][]const u8{ "bird_up", "bird_down" };
 const tile_map = [4][]const u8{ "............", "........33..", "..0.1...22..", "444455554444" };
 const max_points = 256;
 
@@ -240,11 +240,11 @@ const Tour = struct {
 
     fn setupSprites(self: *Tour) void {
         self.spr_tried = true;
-        var imgs: [4]fmrb.SpriteImage = undefined;
+        var imgs: [2]fmrb.SpriteImage = undefined;
         for (sprite_files, 0..) |f, i| {
             var src: [64]u8 = undefined;
             var name: [32]u8 = undefined;
-            imgs[i] = loadSprite(line(&src, "/usr/share/sprites/shooter/{s}.png", .{f}), line(&name, "{s}.png", .{f}), 16, 12) orelse {
+            imgs[i] = loadSprite(line(&src, "/usr/share/sprites/flappy/{s}.png", .{f}), line(&name, "{s}.png", .{f}), 16, 16) orelse {
                 var buf: [64]u8 = undefined;
                 fmrb.logWarn(line(&buf, "tour: no sprite {s}", .{f}));
                 return;
@@ -252,11 +252,10 @@ const Tour = struct {
         }
         var sprites: [4]fmrb.Sprite = undefined;
         for (0..4) |k| {
-            const frames = if (k % 2 == 1) imgs[2..4] else imgs[0..2];
             const ki: i32 = @intCast(k);
             self.sx[k] = 16 + 52 * ki;
             self.sy[k] = y0 + 24 + 20 * ki;
-            sprites[k] = g.newSprite(frames, self.sx[k], self.sy[k], ki) orelse {
+            sprites[k] = g.newSprite(&imgs, self.sx[k], self.sy[k], ki) orelse {
                 fmrb.logWarn("tour: cannot place a sprite");
                 return;
             };
@@ -294,7 +293,7 @@ const Tour = struct {
         if (self.paused) return;
         for (sprites, 0..) |s, k| {
             bounce(&self.sx[k], &self.dx[k], 7, 205);
-            bounce(&self.sy[k], &self.dy[k], y0 + 17, y0 + 107);
+            bounce(&self.sy[k], &self.dy[k], y0 + 17, y0 + 103);
             g.moveSprite(s, self.sx[k], self.sy[k]);
         }
         self.step += 1;

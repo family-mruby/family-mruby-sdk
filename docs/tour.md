@@ -153,12 +153,12 @@ warning when it fails).
 
 **4 Sprites**: four placed sprites that move on their own, over the page.
 
-- On the first visit: for each of `enemy1_a`, `enemy1_b`, `enemy2_a`,
-  `enemy2_b` (`/usr/share/sprites/shooter/<name>.png`, 16 x 12), sync it and
-  `create_sprite_image(16, 12, 0x00, 1)` (black is see-through), then
-  `load_sprite_image(id, <the copy>)`. Then four instances, k = 0..3:
-  `create_sprite_instance(k even ? [enemy1_a, enemy1_b] : [enemy2_a,
-  enemy2_b], 16 + 52 k, y0 + 24 + 20 k, k)`. When an image cannot be made,
+- On the first visit: for each of `bird_up`, `bird_down`
+  (`/usr/share/sprites/flappy/<name>.png`, 16 x 16, the bird of Flappy),
+  sync it and `create_sprite_image(16, 16, 0x00, 1)` (black is see-through),
+  then `load_sprite_image(id, <the copy>)`. Then four instances, k = 0..3:
+  `create_sprite_instance([bird_up, bird_down], 16 + 52 k, y0 + 24 + 20 k,
+  k)`. When an image cannot be made,
   log a warning and show `no sprites` (6, y0+20) RED instead.
 - Body: (6, y0+4) INK_SUB `4 sprites, 2 frames each`; the field
   `draw_rect(6, y0+16, 216, 104, INK_SUB)`; (6, y0+124) INK
@@ -166,7 +166,7 @@ warning when it fails).
   end, so that `shown` covers a `hidden` drawn before).
 - A step (each on_update on this page unless paused): every instance moves
   by (dx, dy), dx = 2, -2, 3, -3 and dy = 1, 2, -1, -2 for k = 0..3, and
-  bounces inside the field: x is kept in 7..205 and y in y0+17..y0+107
+  bounces inside the field: x is kept in 7..205 and y in y0+17..y0+103
   (past an end: put on the end and the sign of dx or dy turned).
   `move_sprite` each; n += 1; when n % 4 == 0 every instance shows frame
   `(n / 4) % 2` (`set_sprite_frame`). Then the status row is drawn again and

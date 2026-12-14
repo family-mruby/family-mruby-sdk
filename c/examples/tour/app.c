@@ -58,7 +58,7 @@ static const char *const KEYS[N_PAGES] = {
 };
 static const int32_t SCALE[] = { 262, 294, 330, 349, 392, 440, 494, 523 };
 #define SCALE_N ((int32_t)(sizeof(SCALE) / sizeof(SCALE[0])))
-static const char *const SPRITE_FILES[4] = { "enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b" };
+static const char *const SPRITE_FILES[2] = { "bird_up", "bird_down" };
 static const char *const TILE_MAP[4] = {
     "............",
     "........33..",
@@ -235,12 +235,12 @@ static int32_t load_sprite(const char *src, const char *name, int32_t w, int32_t
 static void setup_sprites(void)
 {
     spr_tried = 1;
-    uint16_t imgs[4];
-    for (int32_t i = 0; i < 4; i++) {
+    uint16_t imgs[2];
+    for (int32_t i = 0; i < 2; i++) {
         fmrb_text_t src = { 0 }, name = { 0 };
-        fmrb_put(fmrb_put(fmrb_put(&src, "/usr/share/sprites/shooter/"), SPRITE_FILES[i]), ".png");
+        fmrb_put(fmrb_put(fmrb_put(&src, "/usr/share/sprites/flappy/"), SPRITE_FILES[i]), ".png");
         fmrb_put(fmrb_put(&name, SPRITE_FILES[i]), ".png");
-        int32_t id = load_sprite(src.s, name.s, 16, 12);
+        int32_t id = load_sprite(src.s, name.s, 16, 16);
         if (!id) {
             fmrb_text_t b = { 0 };
             fmrb_log_warn_s(fmrb_put(fmrb_put(&b, "tour: no sprite "), SPRITE_FILES[i])->s);
@@ -251,7 +251,7 @@ static void setup_sprites(void)
     for (int32_t k = 0; k < 4; k++) {
         sx[k] = 16 + 52 * k;
         sy[k] = Y0 + 24 + 20 * k;
-        sprites[k] = fmrb_gfx_create_sprite_instance(G, &imgs[k % 2 ? 2 : 0], 2, sx[k], sy[k], k);
+        sprites[k] = fmrb_gfx_create_sprite_instance(G, imgs, 2, sx[k], sy[k], k);
         if (sprites[k] <= 0) {
             fmrb_log_warn_s("tour: cannot place a sprite");
             return;
@@ -300,7 +300,7 @@ static void step_sprites(void)
     if (!spr_ok || paused) return;
     for (int32_t k = 0; k < 4; k++) {
         bounce(&sx[k], &dx[k], 7, 205);
-        bounce(&sy[k], &dy[k], Y0 + 17, Y0 + 107);
+        bounce(&sy[k], &dy[k], Y0 + 17, Y0 + 103);
         fmrb_gfx_move_sprite(G, sprites[k], sx[k], sy[k]);
     }
     step++;

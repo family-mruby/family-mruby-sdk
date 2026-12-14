@@ -65,7 +65,7 @@ const KEYS: [&str; N_PAGES] = [
     "C: clipboard  U: try UART2",
 ];
 const SCALE: [i32; 8] = [262, 294, 330, 349, 392, 440, 494, 523];
-const SPRITE_FILES: [&str; 4] = ["enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b"];
+const SPRITE_FILES: [&str; 2] = ["bird_up", "bird_down"];
 const TILE_MAP: [&str; 4] = ["............", "........33..", "..0.1...22..", "444455554444"];
 const MAX_POINTS: usize = 256;
 
@@ -531,10 +531,10 @@ impl Tour {
 
     fn setup_sprites(&mut self) {
         self.spr_tried = true;
-        let mut imgs = [SpriteImage::default(); 4];
+        let mut imgs = [SpriteImage::default(); 2];
         for (i, f) in SPRITE_FILES.iter().enumerate() {
-            let src = *Line::from("/usr/share/sprites/shooter/").push(f).push(".png");
-            match load_sprite(src.as_str(), Line::from(f).push(".png").as_str(), 16, 12) {
+            let src = *Line::from("/usr/share/sprites/flappy/").push(f).push(".png");
+            match load_sprite(src.as_str(), Line::from(f).push(".png").as_str(), 16, 16) {
                 Some(img) => imgs[i] = img,
                 None => {
                     fmrb::log::warn(Line::from("tour: no sprite ").push(f).as_str());
@@ -544,10 +544,9 @@ impl Tour {
         }
         let mut sprites = [Sprite::default(); 4];
         for k in 0..4 {
-            let frames = if k % 2 == 1 { &imgs[2..4] } else { &imgs[0..2] };
             self.sx[k] = 16 + 52 * k as i32;
             self.sy[k] = Y0 + 24 + 20 * k as i32;
-            match G.new_sprite(frames, self.sx[k], self.sy[k], k as i32) {
+            match G.new_sprite(&imgs, self.sx[k], self.sy[k], k as i32) {
                 Some(s) => sprites[k] = s,
                 None => {
                     fmrb::log::warn("tour: cannot place a sprite");
@@ -594,7 +593,7 @@ impl Tour {
         }
         for (k, s) in sprites.iter().enumerate() {
             bounce(&mut self.sx[k], &mut self.dx[k], 7, 205);
-            bounce(&mut self.sy[k], &mut self.dy[k], Y0 + 17, Y0 + 107);
+            bounce(&mut self.sy[k], &mut self.dy[k], Y0 + 17, Y0 + 103);
             G.move_sprite(*s, self.sx[k], self.sy[k]);
         }
         self.step += 1;

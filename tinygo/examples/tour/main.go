@@ -67,7 +67,7 @@ var keys = [nPages]string{
 	"C: clipboard  U: try UART2",
 }
 var scale = [...]int32{262, 294, 330, 349, 392, 440, 494, 523}
-var spriteFiles = [4]string{"enemy1_a", "enemy1_b", "enemy2_a", "enemy2_b"}
+var spriteFiles = [2]string{"bird_up", "bird_down"}
 var tileMap = [4]string{
 	"............",
 	"........33..",
@@ -354,9 +354,9 @@ func loadSprite(src, name string, w, h int32) (fmrb.SpriteImage, bool) {
 
 func (t *tour) setupSprites() {
 	t.sprTried = true
-	var imgs [4]fmrb.SpriteImage
+	var imgs [2]fmrb.SpriteImage
 	for i, f := range spriteFiles {
-		img, ok := loadSprite("/usr/share/sprites/shooter/"+f+".png", f+".png", 16, 12)
+		img, ok := loadSprite("/usr/share/sprites/flappy/"+f+".png", f+".png", 16, 16)
 		if !ok {
 			fmrb.LogWarn("tour: no sprite " + f)
 			return
@@ -364,12 +364,8 @@ func (t *tour) setupSprites() {
 		imgs[i] = img
 	}
 	for k := int32(0); k < 4; k++ {
-		frames := imgs[0:2]
-		if k%2 == 1 {
-			frames = imgs[2:4]
-		}
 		t.sx[k], t.sy[k] = 16+52*k, y0+24+20*k
-		s, ok := g.NewSprite(frames, t.sx[k], t.sy[k], k)
+		s, ok := g.NewSprite(imgs[:], t.sx[k], t.sy[k], k)
 		if !ok {
 			fmrb.LogWarn("tour: cannot place a sprite")
 			return
@@ -429,7 +425,7 @@ func (t *tour) stepSprites() {
 	}
 	for k := range t.sprites {
 		bounce(&t.sx[k], &t.dx[k], 7, 205)
-		bounce(&t.sy[k], &t.dy[k], y0+17, y0+107)
+		bounce(&t.sy[k], &t.dy[k], y0+17, y0+103)
 		g.MoveSprite(t.sprites[k], t.sx[k], t.sy[k])
 	}
 	t.step++
