@@ -29,7 +29,7 @@ const C_SKY: i32 = 0x9B; // the tile map's sky
 const Y0: i32 = 14; // the top of a page's body
 const CACHE: &str = "/cache/app/tour/";
 const PICTURE: &str = "/usr/share/asterism/icon.png";
-const SHEET_SRC: &str = "/usr/share/sprites/test/tilesheet.png";
+const SHEET_SRC: &str = "/usr/share/sprites/flappy/tilesheet.png";
 const TUNE_SRC: &str = "/usr/share/music/korobeiniki.fmsq";
 const VOICE: &str = "/usr/share/sounds/voice/mahjong/default/pon.wav";
 const DIR: &str = "/home/tour";
@@ -66,7 +66,7 @@ const KEYS: [&str; N_PAGES] = [
 ];
 const SCALE: [i32; 8] = [262, 294, 330, 349, 392, 440, 494, 523];
 const SPRITE_FILES: [&str; 2] = ["bird_up", "bird_down"];
-const TILE_MAP: [&str; 4] = ["............", "........33..", "..0.1...22..", "444455554444"];
+const TILE_MAP: [&str; 4] = ["........3...", "..0.3...2...", "....2...2.1.", "444444444444"];
 const MAX_POINTS: usize = 256;
 
 /// A line to draw.

@@ -177,9 +177,9 @@ warning when it fails).
   0 only when it is not hidden by `H`). on_destroy calls
   `delete_all_sprites`.
 
-**5 Tiles**: `/usr/share/sprites/test/tilesheet.png` (64 x 32, 4 x 2 tiles of
-16 x 16; 0 and 1 a chick, 2 a block, 3 a ledge, 4 grass, 5 water, 6 and 7
-empty) as a small map.
+**5 Tiles**: `/usr/share/sprites/flappy/tilesheet.png` (64 x 32, 4 x 2 tiles
+of 16 x 16; 0 bird_up, 1 bird_down, 2 pipe (body), 3 pipe cap (in the top 8
+rows), 4 grass, 5 bird_body, 6 and 7 empty) as a small map.
 
 - On the first visit: sync it, `create_sprite_image(64, 32, 0x00, 1)` and
   `load_sprite_image`; the sheet is drawn with `draw_tile` (the tile at
@@ -196,10 +196,10 @@ empty) as a small map.
   rows (`.` is nothing, a digit the tile) at (18 + 16 col, y0 + 58 + 16 row):
 
   ```
-  ............
-  ........33..
-  ..0.1...22..
-  444455554444
+  ........3...
+  ..0.3...2...
+  ....2...2.1.
+  444444444444
   ```
 
 **6 Sound**: notes on the pulse channels, a tune and a voice. Rows from

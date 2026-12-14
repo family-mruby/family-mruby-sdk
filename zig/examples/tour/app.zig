@@ -30,7 +30,7 @@ const c_sky = 0x9B; // the tile map's sky
 const y0 = 14; // the top of a page's body
 const cache = "/cache/app/tour/";
 const picture = "/usr/share/asterism/icon.png";
-const sheet_src = "/usr/share/sprites/test/tilesheet.png";
+const sheet_src = "/usr/share/sprites/flappy/tilesheet.png";
 const tune_src = "/usr/share/music/korobeiniki.fmsq";
 const voice_file = "/usr/share/sounds/voice/mahjong/default/pon.wav";
 const dir = "/home/tour";
@@ -53,7 +53,7 @@ const keys = [n_pages][]const u8{
 };
 const scale = [_]i32{ 262, 294, 330, 349, 392, 440, 494, 523 };
 const sprite_files = [2][]const u8{ "bird_up", "bird_down" };
-const tile_map = [4][]const u8{ "............", "........33..", "..0.1...22..", "444455554444" };
+const tile_map = [4][]const u8{ "........3...", "..0.3...2...", "....2...2.1.", "444444444444" };
 const max_points = 256;
 
 const g = fmrb.window;

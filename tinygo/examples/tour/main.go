@@ -32,7 +32,7 @@ const (
 	y0       = 14 // the top of a page's body
 	cache    = "/cache/app/tour/"
 	picture  = "/usr/share/asterism/icon.png"
-	sheetSrc = "/usr/share/sprites/test/tilesheet.png"
+	sheetSrc = "/usr/share/sprites/flappy/tilesheet.png"
 	tuneSrc  = "/usr/share/music/korobeiniki.fmsq"
 	voice    = "/usr/share/sounds/voice/mahjong/default/pon.wav"
 	dir      = "/home/tour"
@@ -69,10 +69,10 @@ var keys = [nPages]string{
 var scale = [...]int32{262, 294, 330, 349, 392, 440, 494, 523}
 var spriteFiles = [2]string{"bird_up", "bird_down"}
 var tileMap = [4]string{
-	"............",
-	"........33..",
-	"..0.1...22..",
-	"444455554444",
+	"........3...",
+	"..0.3...2...",
+	"....2...2.1.",
+	"444444444444",
 }
 
 const maxPoints = 256

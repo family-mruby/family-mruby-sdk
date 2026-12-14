@@ -32,7 +32,7 @@ enum {
 
 #define CACHE "/cache/app/tour/"
 #define PICTURE "/usr/share/asterism/icon.png"
-#define SHEET_SRC "/usr/share/sprites/test/tilesheet.png"
+#define SHEET_SRC "/usr/share/sprites/flappy/tilesheet.png"
 #define TUNE_SRC "/usr/share/music/korobeiniki.fmsq"
 #define VOICE "/usr/share/sounds/voice/mahjong/default/pon.wav"
 #define DIR "/home/tour"
@@ -60,10 +60,10 @@ static const int32_t SCALE[] = { 262, 294, 330, 349, 392, 440, 494, 523 };
 #define SCALE_N ((int32_t)(sizeof(SCALE) / sizeof(SCALE[0])))
 static const char *const SPRITE_FILES[2] = { "bird_up", "bird_down" };
 static const char *const TILE_MAP[4] = {
-    "............",
-    "........33..",
-    "..0.1...22..",
-    "444455554444",
+    "........3...",
+    "..0.3...2...",
+    "....2...2.1.",
+    "444444444444",
 };
 static const char *const TUNE_STATES[] = { "stopped", "playing", "cannot load" };
 static const char *const VOICE_STATES[] = { "-", "played", "not on this machine", "failed" };
