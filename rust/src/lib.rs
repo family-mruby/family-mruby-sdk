@@ -365,6 +365,18 @@ pub mod app {
     pub fn stop() {
         unsafe { raw::app_stop() };
     }
+    /// Makes another canvas of the app's own (z_offset is added to the
+    /// window's z; transparent leaves out the colour key) and returns its
+    /// drawer; None when it cannot (four on Modern, two on Retro). Meant for
+    /// fullscreen apps.
+    pub fn create_canvas(width: i32, height: i32, z_offset: i32, transparent: bool, key: i32) -> Option<super::Gfx> {
+        let d = unsafe { raw::app_create_canvas_gfx_raw(width, height, z_offset, transparent as i32, key) };
+        (d >= 0).then_some(super::Gfx(d))
+    }
+    /// Lets go of a canvas of create_canvas and its drawer.
+    pub fn delete_canvas(g: super::Gfx) {
+        unsafe { raw::app_delete_canvas_gfx_raw(g.0) };
+    }
 }
 
 /// The microseconds since power-on.
@@ -740,6 +752,16 @@ impl Gfx {
     pub fn set_sprite_z(self, s: Sprite, z: i32) {
         unsafe { raw::gfx_set_sprite_z(self.0, s.0, z) };
     }
+    /// Shows or hides an extra canvas (app::create_canvas). Hidden, it keeps
+    /// its picture; its presents do not reach the screen until shown again.
+    /// It stays hidden when the app comes back from being suspended.
+    pub fn set_visible(self, visible: bool) {
+        unsafe { raw::gfx_set_visible(self.0, visible as i32) };
+    }
+    /// What set_visible chose (true for the app's own canvases).
+    pub fn visible(self) -> bool {
+        unsafe { raw::gfx_visible(self.0) == 1 }
+    }
     pub fn delete_sprite(self, s: Sprite) {
         unsafe { raw::gfx_delete_sprite_instance(self.0, s.0) };
     }
@@ -819,6 +841,11 @@ impl Gfx {
     /// Shows what was drawn, at the window's place.
     pub fn present(self) {
         unsafe { raw::gfx_present_raw(self.0, 0, 0, 0) };
+    }
+    /// Shows what was drawn at (x, y) on the screen (an extra canvas of
+    /// app::create_canvas, which has no window to go to).
+    pub fn present_at(self, x: i32, y: i32) {
+        unsafe { raw::gfx_present_raw(self.0, x, y, 1) };
     }
 }
 

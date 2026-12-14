@@ -101,6 +101,12 @@ unsafe extern "C" {
     /// FmrbApp#toggle_fullscreen(): Switch between full screen and window
     pub fn app_toggle_fullscreen() -> i32;
 
+    /// FmrbApp#create_canvas_gfx_raw(width, height, z_offset, transparent, transparent_color): Make an extra canvas (all arguments)
+    pub fn app_create_canvas_gfx_raw(width: i32, height: i32, z_offset: i32, transparent: i32, transparent_color: i32) -> i32;
+
+    /// FmrbApp#delete_canvas_gfx_raw(gfx): Let go of an extra canvas (all arguments)
+    pub fn app_delete_canvas_gfx_raw(gfx: i32) -> i32;
+
     /// FmrbApp#request_file_select_raw(mode): request_file_select with nothing left out
     pub fn app_request_file_select_raw(mode: *const u8, mode_len: i32) -> i32;
 
@@ -367,6 +373,12 @@ unsafe extern "C" {
 
     /// FmrbGfx#clear_viewport(): Put the shown part back
     pub fn gfx_clear_viewport(gfx: i32) -> i32;
+
+    /// FmrbGfx#set_visible(visible): Show or hide an extra canvas
+    pub fn gfx_set_visible(gfx: i32, visible: i32) -> i32;
+
+    /// FmrbGfx#visible?(): Whether it is shown
+    pub fn gfx_visible(gfx: i32) -> i32;
 
     /// FmrbGfx#set_composite_regions_raw(regions): set_composite_regions, every field given
     pub fn gfx_set_composite_regions_raw(gfx: i32, regions: *const GfxCompositeRegion, regions_count: i32) -> i32;

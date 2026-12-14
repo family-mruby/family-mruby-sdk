@@ -148,6 +148,16 @@ func AppRequestFullscreen(on int32) int32
 //go:wasmimport fmrb app_toggle_fullscreen
 func AppToggleFullscreen() int32
 
+// AppCreateCanvasGfxRaw is FmrbApp#create_canvas_gfx_raw(width, height, z_offset, transparent, transparent_color): Make an extra canvas (all arguments)
+//
+//go:wasmimport fmrb app_create_canvas_gfx_raw
+func AppCreateCanvasGfxRaw(width int32, height int32, zOffset int32, transparent int32, transparentColor int32) int32
+
+// AppDeleteCanvasGfxRaw is FmrbApp#delete_canvas_gfx_raw(gfx): Let go of an extra canvas (all arguments)
+//
+//go:wasmimport fmrb app_delete_canvas_gfx_raw
+func AppDeleteCanvasGfxRaw(gfx int32) int32
+
 // AppRequestFileSelectRaw is FmrbApp#request_file_select_raw(mode): request_file_select with nothing left out
 //
 //go:wasmimport fmrb app_request_file_select_raw
@@ -588,6 +598,16 @@ func GfxSetViewport(gfx int32, srcX int32, srcY int32, w int32, h int32) int32
 //
 //go:wasmimport fmrb gfx_clear_viewport
 func GfxClearViewport(gfx int32) int32
+
+// GfxSetVisible is FmrbGfx#set_visible(visible): Show or hide an extra canvas
+//
+//go:wasmimport fmrb gfx_set_visible
+func GfxSetVisible(gfx int32, visible int32) int32
+
+// GfxVisible is FmrbGfx#visible?(): Whether it is shown
+//
+//go:wasmimport fmrb gfx_visible
+func GfxVisible(gfx int32) int32
 
 // GfxSetCompositeRegionsRaw is FmrbGfx#set_composite_regions_raw(regions): set_composite_regions, every field given
 //

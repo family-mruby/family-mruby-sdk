@@ -193,6 +193,22 @@ func (AppT) Language() string {
 	return readString(func(out unsafe.Pointer, size int32) int32 { return raw.AppLanguage(out, size) })
 }
 func (AppT) Pid() int32            { return raw.AppPid() }
+
+// CreateCanvas makes another canvas of the app's own (z_offset is added to
+// the window's z; transparent leaves out the colour key) and returns its
+// drawer; false when it cannot (the limit is four on Modern, two on Retro).
+// Present it with PresentAt. Meant for fullscreen apps.
+func (AppT) CreateCanvas(width, height, zOffset int32, transparent bool, key int32) (Gfx, bool) {
+	t := int32(0)
+	if transparent {
+		t = 1
+	}
+	d := raw.AppCreateCanvasGfxRaw(width, height, zOffset, t, key)
+	return Gfx(d), d >= 0
+}
+
+// DeleteCanvas lets go of a canvas of CreateCanvas and its drawer.
+func (AppT) DeleteCanvas(g Gfx) { raw.AppDeleteCanvasGfxRaw(int32(g)) }
 func (AppT) Platform() int32       { return raw.AppPlatform() }
 func (AppT) UserAreaWidth() int32  { return raw.AppUserAreaWidth() }
 func (AppT) UserAreaHeight() int32 { return raw.AppUserAreaHeight() }
@@ -593,6 +609,20 @@ func (g Gfx) SetSpriteSource(s Sprite, x, y, w, h int32) {
 // next present on; the order within one z is not defined.
 func (g Gfx) SetSpriteZ(s Sprite, z int32) { raw.GfxSetSpriteZ(int32(g), int32(s), z) }
 
+// SetVisible shows or hides an extra canvas (App.CreateCanvas). Hidden, it
+// keeps its picture; its presents do not reach the screen until shown again.
+// It stays hidden when the app comes back from being suspended.
+func (g Gfx) SetVisible(visible bool) {
+	v := int32(0)
+	if visible {
+		v = 1
+	}
+	raw.GfxSetVisible(int32(g), v)
+}
+
+// Visible is what SetVisible chose (true for the app's own canvases).
+func (g Gfx) Visible() bool { return raw.GfxVisible(int32(g)) == 1 }
+
 func (g Gfx) DeleteSprite(s Sprite) { raw.GfxDeleteSpriteInstance(int32(g), int32(s)) }
 
 // DeleteAllSprites lets go of every placed sprite and sprite image of the
@@ -662,6 +692,10 @@ func (g Gfx) PictureInfo(path string) (info PictureInfo, ok bool) {
 
 // Present shows what was drawn, at the window's place.
 func (g Gfx) Present() { raw.GfxPresentRaw(int32(g), 0, 0, 0) }
+
+// PresentAt puts the canvas at (x, y) on the screen (an extra canvas of
+// App.CreateCanvas, which has no window to go to).
+func (g Gfx) PresentAt(x, y int32) { raw.GfxPresentRaw(int32(g), x, y, 1) }
 
 // ---- FmrbUart (UART in Ruby: a serial port on the board's pins)
 

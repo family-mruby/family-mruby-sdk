@@ -207,6 +207,18 @@ pub const app = struct {
     pub fn stop() void {
         _ = raw.app_stop();
     }
+    /// Makes another canvas of the app's own (z_offset is added to the
+    /// window's z; transparent leaves out the colour key) and returns its
+    /// drawer; null when it cannot (four on Modern, two on Retro). Meant for
+    /// fullscreen apps.
+    pub fn createCanvas(width: i32, height: i32, z_offset: i32, transparent: bool, key: i32) ?Gfx {
+        const d = raw.app_create_canvas_gfx_raw(width, height, z_offset, @intFromBool(transparent), key);
+        return if (d >= 0) Gfx{ .id = d } else null;
+    }
+    /// Lets go of a canvas of createCanvas and its drawer.
+    pub fn deleteCanvas(g: Gfx) void {
+        _ = raw.app_delete_canvas_gfx_raw(g.id);
+    }
 };
 
 /// The microseconds since power-on.
@@ -528,6 +540,16 @@ pub const Gfx = struct {
     pub fn setSpriteZ(g: Gfx, s: Sprite, z: i32) void {
         _ = raw.gfx_set_sprite_z(g.id, s.id, z);
     }
+    /// Shows or hides an extra canvas (app.createCanvas). Hidden, it keeps
+    /// its picture; its presents do not reach the screen until shown again.
+    /// It stays hidden when the app comes back from being suspended.
+    pub fn setVisible(g: Gfx, visible: bool) void {
+        _ = raw.gfx_set_visible(g.id, @intFromBool(visible));
+    }
+    /// What setVisible chose (true for the app's own canvases).
+    pub fn visible(g: Gfx) bool {
+        return raw.gfx_visible(g.id) == 1;
+    }
     pub fn deleteSprite(g: Gfx, s: Sprite) void {
         _ = raw.gfx_delete_sprite_instance(g.id, s.id);
     }
@@ -579,6 +601,11 @@ pub const Gfx = struct {
     /// Shows what was drawn, at the window's place.
     pub fn present(g: Gfx) void {
         _ = raw.gfx_present_raw(g.id, 0, 0, 0);
+    }
+    /// Shows what was drawn at (x, y) on the screen (an extra canvas of
+    /// app.createCanvas, which has no window to go to).
+    pub fn presentAt(g: Gfx, x: i32, y: i32) void {
+        _ = raw.gfx_present_raw(g.id, x, y, 1);
     }
 };
 

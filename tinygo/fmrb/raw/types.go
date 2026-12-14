@@ -8,7 +8,7 @@ const SDKVersion = "0.1.2"
 
 // ABIHash changes whenever a function, a record or a hook of the boundary
 // changes (FMRB_ABI_HASH in the C header).
-const ABIHash uint32 = 0x1f43a8b5
+const ABIHash uint32 = 0xa0bbb04e
 
 // Results of the boundary functions.
 const (
