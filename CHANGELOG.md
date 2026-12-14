@@ -4,6 +4,21 @@ Versions follow `docs/maintaining.md` ("Versions"): before 1.0.0, a change
 that breaks an app is MINOR and an addition is PATCH. No version is tagged
 yet; Go, Cargo and Zig take the SDK from the default branch.
 
+## 0.1.2 (2026-12-14)
+
+The boundary of fmruby-core after 3.5.3 (158 functions, ABI hash
+`f340f801`). Additions only: no function, record or hook was removed or
+changed. An app that calls either function needs a firmware that has it;
+the firmware names the missing function when it refuses the app.
+
+- `gfx_set_sprite_image_transparent`: change an image's colour key after it
+  is made.
+- `gfx_set_sprite_source`: a sprite instance shows one rectangle of its
+  image (a character sheet in one image); `w` or `h` of 0 shows the whole
+  image again.
+- The tours' Sprites and Tiles pages use the Flappy pictures
+  (`/usr/share/sprites/flappy/`) that every firmware image carries.
+
 ## 0.1.1 (2026-11-30)
 
 The boundary of fmruby-core 3.1 (156 functions, ABI hash `42fa87aa`).
