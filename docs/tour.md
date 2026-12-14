@@ -17,7 +17,8 @@ fmruby-core's `flash/app/`: `lua/tour.app.lua` (`Lua tour`),
 differ from this file only where a language has no such thing: the `SDK`
 line of the Text page shows the interpreter's version, the app's own wasm
 numbers on System+ answer none (`-`), and the toml on System is found by
-the script's own extension.
+the script's own extension. The mruby tour also has extra pages after
+page 10, titled "(mruby only)", reached by the arrows and the click.
 
 `hello` stays the smallest getting-started app in every language; it is not
 part of this specification.
