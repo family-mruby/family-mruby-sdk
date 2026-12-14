@@ -23,7 +23,7 @@ pub const sdk_section = "fmrb.sdk";
 
 /// Changes whenever a function, a record or a hook of the boundary changes
 /// (FMRB_ABI_HASH in the C header).
-pub const abi_hash: u32 = 0xf340f801;
+pub const abi_hash: u32 = 0x1f43a8b5;
 
 // Results of the boundary functions.
 pub const err_failed: i32 = -1;
@@ -719,6 +719,9 @@ pub extern "fmrb" fn gfx_set_sprite_frame(gfx: i32, instance_id: i32, frame: i32
 
 /// FmrbGfx#set_sprite_source(instance_id, x, y, w, h): Show only a rect of a placed sprite's image
 pub extern "fmrb" fn gfx_set_sprite_source(gfx: i32, instance_id: i32, x: i32, y: i32, w: i32, h: i32) i32;
+
+/// FmrbGfx#set_sprite_z(instance_id, z): Change a placed sprite's z
+pub extern "fmrb" fn gfx_set_sprite_z(gfx: i32, instance_id: i32, z: i32) i32;
 
 /// FmrbGfx#delete_all_sprites(): Let go of every sprite on this canvas
 pub extern "fmrb" fn gfx_delete_all_sprites(gfx: i32) i32;

@@ -19,7 +19,7 @@
 #define FMRB_SDK_VERSION_PATCH 2
 #define FMRB_SDK_VERSION "0.1.2"
 /** The boundary this version was generated from (FMRB_ABI_HASH of fmrb_boundary.h). */
-#define FMRB_SDK_ABI_HASH 0xf340f801u
+#define FMRB_SDK_ABI_HASH 0x1f43a8b5u
 
 /**
  * FMRB_SDK_VERSION_SECTION(); at file scope, in one file of the app, puts

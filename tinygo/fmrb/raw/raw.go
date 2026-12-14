@@ -664,6 +664,11 @@ func GfxSetSpriteFrame(gfx int32, instanceID int32, frame int32) int32
 //go:wasmimport fmrb gfx_set_sprite_source
 func GfxSetSpriteSource(gfx int32, instanceID int32, x int32, y int32, w int32, h int32) int32
 
+// GfxSetSpriteZ is FmrbGfx#set_sprite_z(instance_id, z): Change a placed sprite's z
+//
+//go:wasmimport fmrb gfx_set_sprite_z
+func GfxSetSpriteZ(gfx int32, instanceID int32, z int32) int32
+
 // GfxDeleteAllSprites is FmrbGfx#delete_all_sprites(): Let go of every sprite on this canvas
 //
 //go:wasmimport fmrb gfx_delete_all_sprites

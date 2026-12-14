@@ -589,6 +589,10 @@ func (g Gfx) SetSpriteSource(s Sprite, x, y, w, h int32) {
 	raw.GfxSetSpriteSource(int32(g), int32(s), x, y, w, h)
 }
 
+// SetSpriteZ changes a placed sprite's z (a larger z is nearer) from the
+// next present on; the order within one z is not defined.
+func (g Gfx) SetSpriteZ(s Sprite, z int32) { raw.GfxSetSpriteZ(int32(g), int32(s), z) }
+
 func (g Gfx) DeleteSprite(s Sprite) { raw.GfxDeleteSpriteInstance(int32(g), int32(s)) }
 
 // DeleteAllSprites lets go of every placed sprite and sprite image of the

@@ -413,6 +413,9 @@ unsafe extern "C" {
     /// FmrbGfx#set_sprite_source(instance_id, x, y, w, h): Show only a rect of a placed sprite's image
     pub fn gfx_set_sprite_source(gfx: i32, instance_id: i32, x: i32, y: i32, w: i32, h: i32) -> i32;
 
+    /// FmrbGfx#set_sprite_z(instance_id, z): Change a placed sprite's z
+    pub fn gfx_set_sprite_z(gfx: i32, instance_id: i32, z: i32) -> i32;
+
     /// FmrbGfx#delete_all_sprites(): Let go of every sprite on this canvas
     pub fn gfx_delete_all_sprites(gfx: i32) -> i32;
 

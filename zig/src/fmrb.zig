@@ -523,6 +523,11 @@ pub const Gfx = struct {
     pub fn setSpriteSource(g: Gfx, s: Sprite, x: i32, y: i32, w: i32, h: i32) void {
         _ = raw.gfx_set_sprite_source(g.id, s.id, x, y, w, h);
     }
+    /// Changes a placed sprite's z (a larger z is nearer) from the next
+    /// present on; the order within one z is not defined.
+    pub fn setSpriteZ(g: Gfx, s: Sprite, z: i32) void {
+        _ = raw.gfx_set_sprite_z(g.id, s.id, z);
+    }
     pub fn deleteSprite(g: Gfx, s: Sprite) void {
         _ = raw.gfx_delete_sprite_instance(g.id, s.id);
     }

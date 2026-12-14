@@ -735,6 +735,11 @@ impl Gfx {
     pub fn set_sprite_source(self, s: Sprite, x: i32, y: i32, w: i32, h: i32) {
         unsafe { raw::gfx_set_sprite_source(self.0, s.0, x, y, w, h) };
     }
+    /// Changes a placed sprite's z (a larger z is nearer) from the next
+    /// present on; the order within one z is not defined.
+    pub fn set_sprite_z(self, s: Sprite, z: i32) {
+        unsafe { raw::gfx_set_sprite_z(self.0, s.0, z) };
+    }
     pub fn delete_sprite(self, s: Sprite) {
         unsafe { raw::gfx_delete_sprite_instance(self.0, s.0) };
     }
