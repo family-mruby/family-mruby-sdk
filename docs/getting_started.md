@@ -831,5 +831,5 @@ trap, as above).
   and Zig take the SDK from the git repository's default branch
   ([maintaining.md](maintaining.md), Distribution).
 - wasm apps do not run on ESP32-S3 boards (section 1).
-- The development remote control has no authentication, and release builds
-  do not have it yet (section 7 b).
+- The remote control of a development build has no authentication. A release
+  build accepts requests only from paired PCs (chapter 7, b).
