@@ -23,8 +23,8 @@ names and shapes may still change.
 
 Every language offers the same functions (drawing, text, pictures, sound,
 files, a UART, the log, clocks, the app's information, input), generated from the
-firmware's own definitions, with a hand-written layer that makes them feel
-natural in that language. The SDK's version goes into the `.wasm` (a custom
+firmware's own definitions, with a hand-written layer in the style of
+that language. The SDK's version goes into the `.wasm` (a custom
 section, `fmrb.sdk`); the firmware names it when it refuses an app made with
 a newer SDK.
 

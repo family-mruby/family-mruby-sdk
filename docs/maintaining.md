@@ -40,7 +40,7 @@ hand-written layer of each language sits on top of them.
 ## The SDK version in the .wasm
 
 Every language's library puts `VERSION` into the app's `.wasm` as a custom
-section named `fmrb.sdk` (the content is the semver string, nothing else).
+section named `fmrb.sdk` (the content is the semver string).
 None of the languages has a way of its own to make a custom section, so the
 assembler does it, with `.section .custom_section.fmrb.sdk,"",@` (LLVM's
 wasm object writer makes such a section a custom section, and wasm-ld keeps

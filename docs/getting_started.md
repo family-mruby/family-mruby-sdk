@@ -5,7 +5,7 @@
 This guide takes you from an empty machine to a TinyGo app running on Family
 mruby: on the Linux simulation, on an ESP32-P4 board over WiFi, and in the
 browser build on the web. The app is a project of your own, made in a new
-directory; the SDK comes in the way TinyGo always takes a library (`go get`).
+directory; the SDK is added the way any TinyGo library is (`go get`).
 A C, Rust or Zig app is made the same way with its language's own tools
 (section 6). The app is the same as `tinygo/examples/hello` in this
 repository; you can follow the steps with your own name instead of `hello`.
@@ -114,7 +114,7 @@ directory, and build:
 tinygo build -target=fmrb.json -o hello.app.wasm .
 ```
 
-That is the whole build: `hello.app.wasm` and `hello.app.toml` are the app.
+`hello.app.wasm` and `hello.app.toml` are the app.
 The SDK's version goes into the `.wasm` by itself (section 8, "The SDK
 version"). Rebuild with the same command after each change.
 
@@ -134,7 +134,7 @@ a checkout of it to write an app.
 
 An app is a Go `main` package. Make a type, register a value of it with
 `fmrb.SetApp` from `init`, and give it the hooks you want; the ones you
-leave out are simply not called. This is the whole of `main.go` (the SDK's
+leave out are not called. This is the whole of `main.go` (the SDK's
 `tinygo/examples/hello/main.go`):
 
 ```go
@@ -192,13 +192,13 @@ func main() {}
 
 `main` stays empty: the firmware calls the hooks, there is no loop of yours.
 
-The SDK's `tinygo/examples/tour` goes further: shapes, Japanese text, a picture,
+The SDK's `tinygo/examples/tour` uses more of the functions: shapes, Japanese text, a picture,
 sprites, tiles, sound, an FMSQ tune and a WAV voice, files, drawing with the
 pointer, typed keys, clocks, the clipboard, the app's information and wasm
 numbers and a UART over ten pages. It is the same app
 in every SDK language (`c/examples/tour/app.c` for C; the specification is
-`docs/tour.md`), so it is also the place to see how a language writes each
-thing. What the `fmrb` package does not wrap is in `fmrb/raw` (generated, one
+`docs/tour.md`), so you can compare how each language is written.
+What the `fmrb` package does not wrap is in `fmrb/raw` (generated, one
 Go function per boundary function, e.g. `raw.GfxFillArc`).
 
 ### The hooks
@@ -244,7 +244,7 @@ The `fmrb.App` functions (`Name`, `Pid`, `Platform`, `Language`,
   transparency key (that is how windows get round corners), so anything
   painted 0x01 shows what is behind the window. Dark blues land on it:
   `RGB(0, 0, 64)` is 0x01, `RGB(0, 0, 128)` is 0x02. If a background turns
-  see-through, this is why.
+  see-through, check whether its color is 0x01.
 
 ### Input
 
@@ -662,7 +662,7 @@ curl -X POST "http://<device-ip>/app/launch?path=/app/mine/hello.app.wasm"
 
 Each call answers with JSON (`{"ok":true,...}`; the launch also gives the
 `pid`). `/fs/put` does not make directories: make the category directory once
-with `/fs/mkdir` (it fails harmlessly when it is already there). After a
+with `/fs/mkdir` (it returns an error when it is already there, which is fine). After a
 rebuild, put the `.wasm` again and launch; to stop the app press `q`, use its
 close button, or `curl -X POST "http://<device-ip>/app/kill?pid=<pid>"`
 (`GET /app/list` lists the running apps).
@@ -680,9 +680,9 @@ In a **development build** the remote control is unauthenticated: anyone on
 the network can use it, so use it on a network you trust. Nothing below
 applies to it.
 
-#### On a release build: allow the PC once
+#### On a release build: pair the PC
 
-A **release build** answers only PCs you have allowed on the board itself.
+A **release build** accepts requests only from PCs you have allowed on the board.
 Once per board:
 
 1. On the board, open Config, go to the **System** tab and step the
@@ -800,7 +800,7 @@ wasm: runtime ended (pool high mark N of 261608 bytes)                       # t
 
 **The SDK version.** Every SDK library puts its version into the `.wasm`
 as a custom section named `fmrb.sdk` (its content is the version, such as
-`0.1.0`); nothing else is needed. The TinyGo package, the Rust `app!`
+`0.1.0`). The TinyGo package, the Rust `app!`
 macro and the Zig module do it by themselves; a C app does it with
 `FMRB_SDK_VERSION_SECTION();`. The firmware does not compare numbers: it
 reads the version only to name it when it refuses an app that imports a

@@ -4,8 +4,8 @@
 
 この文書は、何も入っていない PC から始めて、TinyGo で書いたアプリを Family mruby の上で動かすまでの手順を
 示す。Linux のシミュレーション (sim)、WiFi で送る ESP32-P4 のボード、Web のブラウザ版の 3 か所で動かす。
-アプリは新しいディレクトリに作る自分のプロジェクトで、SDK は TinyGo でライブラリを使うときのいつもの方法
-(`go get`) で取り込む。C・Rust・Zig のアプリも、それぞれの言語の道具で同じように作る (6 章)。題材は
+アプリは新しいディレクトリに作る自分のプロジェクトで、SDK は TinyGo でライブラリを使うときの通常の方法
+(`go get`) で取り込む。C・Rust・Zig のアプリも、それぞれの言語のツールで同じように作る (6 章)。題材は
 このリポジトリの `tinygo/examples/hello` と同じアプリ。`hello` を自分のアプリの名前に読み替えれば、同じ手順で
 自分のアプリを作れる。
 
@@ -98,7 +98,7 @@ chmod u+w fmrb.json   # copied read-only from the module cache; needed only if y
 tinygo build -target=fmrb.json -o hello.app.wasm .
 ```
 
-ビルドはこれだけで、`hello.app.wasm` と `hello.app.toml` がアプリになる。SDK のバージョンは自動で `.wasm` に
+`hello.app.wasm` と `hello.app.toml` の 2 つがアプリになる。SDK のバージョンは自動で `.wasm` に
 入る (8 章の「SDK のバージョン」)。変更のたびに同じコマンドでビルドし直す。
 
 モジュールの中身:
@@ -115,7 +115,7 @@ checkout は要らない。
 ## 4. アプリの形
 
 アプリは Go の `main` パッケージ。型を 1 つ作り、その値を `init` から `fmrb.SetApp` で登録し、使いたいフックを
-メソッドとして書く。書かなかったフックは呼ばれないだけ。`main.go` の全体 (SDK の
+メソッドとして書く。書かなかったフックは呼ばれない。`main.go` の全体 (SDK の
 `tinygo/examples/hello/main.go` と同じ):
 
 ```go
@@ -173,10 +173,10 @@ func main() {}
 
 `main` は空のままにする。フックを呼ぶのはファームウェアで、アプリ側にループは無い。
 
-SDK の `tinygo/examples/tour` はもう一歩進んだサンプルで、図形・日本語の文字・画像・スプライト・タイル・音・
+SDK の `tinygo/examples/tour` は、より多くの機能を使うサンプルで、図形・日本語の文字・画像・スプライト・タイル・音・
 FMSQ の曲と WAV の声・ファイル・ポインタで描く線・打ったキー・時計・クリップボード・アプリの情報と wasm の数値・
 UART を 10 ページで見せる。SDK のどの言語でも同じアプリ (C は `c/examples/tour/app.c`。仕様は `docs/tour.md`) なので、
-言語ごとの書き方を比べる場所にもなる。`fmrb` パッケージがラップしていないものは `fmrb/raw` にある (生成物。境界の
+言語ごとの書き方を比べられる。`fmrb` パッケージがラップしていないものは `fmrb/raw` にある (生成物。境界の
 関数 1 つに Go の関数 1 つ。例 `raw.GfxFillArc`)。
 
 ### フック
@@ -206,14 +206,14 @@ UART を 10 ページで見せる。SDK のどの言語でも同じアプリ (C 
   フォントは 6x8 ドットの ASCII。日本語のフォントは TinyGo のパッケージにまだ入っていない。
 - タイルと絵: `DrawTile` はスプライトの絵の一部を描き、`DrawTileScaled` は同じ物を大きく・小さく描く (倍率 2〜32、
   -2〜-32 で 1/2〜1/32)。`WriteSpriteImage` はスプライトの絵に RGB332 の画素を書く。`PictureInfo(path)` は PNG・
-  BMP を解かずに大きさを読む。
+  BMP をデコードせずに大きさを読む。
 - 描画領域を消すには塗りつぶす: `FillRect(0, 0, AreaWidth(), AreaHeight(), bg)`。`Window.Clear` は
-  キャンバス全体 (枠とタイトルバーも) を塗るので、全画面のアプリ専用と考える。
+  キャンバス全体 (枠とタイトルバーも) を塗るので、全画面のアプリで使う。
 - **色**は 8 ビット (RGB332: 赤 3 ビット・緑 3 ビット・青 2 ビット)。`fmrb.RGB(r, g, b)` に 0〜255 の値を
   渡して作る。近い色は同じ値になる。テーマの色は `App.ThemeBg()`・`ThemeFg()`・`ThemeAccent()`。
 - **0x01 は透明になる。** デスクトップは 0x01 をカラーキー (透明の目印) に使っている (Window の角を丸く
   見せる仕組み)。そのため 0x01 で塗った所は Window の後ろが透けて見える。暗い青がこれに当たりやすく、
-  `RGB(0, 0, 64)` は 0x01、`RGB(0, 0, 128)` は 0x02 になる。背景が透けたらまずこれを疑う。
+  `RGB(0, 0, 64)` は 0x01、`RGB(0, 0, 128)` は 0x02 になる。背景が透けるときは、色が 0x01 になっていないか確認する。
 
 ### 入力
 
@@ -259,7 +259,7 @@ if data, ok := fmrb.FileRead("/home/hello.txt"); ok { ... }
 
 `fmrb.OpenUart(unit, txdPin, rxdPin, baudrate)` はボードのピンのシリアルを開く (8N1、受信のバッファ 4 KB。使わない
 ピンは -1)。`OpenUartWith` はデータビット・ストップビット・パリティ・バッファの大きさも取る。2 つ目の戻り値は開けたら
-0、開けなければその理由で、`why.Text()` が言葉にする (Ruby の例外と同じ文)。**読む側は待たない**: `Read(buf)` と
+0、開けなければその理由の番号で、`why.Text()` で文にする (Ruby の例外と同じ文)。**読み取りは待たない**: `Read(buf)` と
 `ReadLine(buf)` は、届くまでは何も返さないので、`OnUpdate` で毎回呼ぶ。`Write` と `WriteString` は送り出すまで待つ。
 
 ```go
@@ -275,10 +275,10 @@ u.Close()
 ```
 
 アプリが開ける番号とピンはボードで違う (`fmrb.UartUnitMask()` が番号ごとのビット)。UART0 とシステムが使う番号、
-システムやほかのアプリが持っているピンは断られる。アプリが終わるとファームウェアが閉じる。Linux の sim には書いた
-物がそのまま読める偽物の UART2 (ループバック) があり、ブラウザ版には UART が無い (`not available in this
+システムやほかのアプリが使っているピンは開けない。アプリが終わるとファームウェアが閉じる。Linux の sim には、書いた
+内容をそのまま読める代替の UART2 (ループバック) があり、ブラウザ版には UART が無い (`not available in this
 environment`)。Rust と Zig にも同じ `Uart` がある (Rust の `Uart::open` は `Result`、Zig の `Uart.open` は UART と
-断った理由の union を返す)。C は生成された `fmrb_uart_*` を呼び、`fmrb.h` に `fmrb_uart_write_s` と
+開けなかった理由の union を返す)。C は生成された `fmrb_uart_*` を呼び、`fmrb.h` に `fmrb_uart_write_s` と
 `fmrb_uart_refusal_s` がある。
 
 ### ログ
@@ -334,12 +334,12 @@ default_window_pos_y = 50
   `rust.icon`・`zig.icon` も) と書けば、その言語のアイコンになる (端末に入っている例はこの形)。
 - 自分のアイコンは 12x12 の文字の格子 (`.icon`。`1` が点、`.` が空き、色は最初のコメント行の `color=0xNN`
   (RGB332)) と、そこから作る PNG を隣に置く (fmruby-core の `tools/gen_icon_png.rb <ディレクトリ>`、または
-  そこで `rake icons`)。端末が読むのは PNG。書式は fmruby-core の `flash/usr/share/icon/` にある `.icon` を
-  コピーするのが早い。
+  そこで `rake icons`)。端末が読むのは PNG。fmruby-core の `flash/usr/share/icon/` にある `.icon` を
+  コピーして書き換えるとよい。
 
 ## 6. Rust・Zig・C
 
-どの言語も、その言語でいつも使う方法で SDK を取り込む。アプリはどれも同じで、`<名前>.app.wasm` の隣に
+どの言語も、その言語の通常の方法で SDK を取り込む。アプリはどれも同じで、`<名前>.app.wasm` の隣に
 `<名前>.app.toml` (5 章) を置き、同じフックをその言語の名前で書く。
 
 ### Rust
@@ -417,7 +417,7 @@ fmrb::app!(Hello);
 アロケータは使わない。ファームウェアが返す文字列 (`fmrb::app::name()` など) は `Text<N>` (固定の大きさの
 バッファ) で受け取る。`Text` は描く行を組み立てるのにも使える (`push`・`int`・`core::fmt::Write`)。crate は
 トラップする panic handler を持つ (自分のものを使うなら既定の feature `panic-handler` を外す)。ほかの関数は
-`fmrb::raw` にある (`unsafe`)。もっと大きい例は SDK の `rust/examples/hello` と `rust/examples/tour`。
+`fmrb::raw` にある (`unsafe`)。より大きい例は SDK の `rust/examples/hello` と `rust/examples/tour`。
 
 ### Zig
 
@@ -484,7 +484,7 @@ comptime {
 ```
 
 文字列を返す関数は、渡したバッファに書いてスライスを返す (`fmrb.app.name(&buf)`)。描く行は
-`std.fmt.bufPrint` で組み立てる。ほかの関数は `fmrb.raw` にある。もっと大きい例は SDK の `zig/examples/hello` と
+`std.fmt.bufPrint` で組み立てる。ほかの関数は `fmrb.raw` にある。より大きい例は SDK の `zig/examples/hello` と
 `zig/examples/tour`。
 
 ### C
@@ -522,7 +522,7 @@ clang --target=wasm32 -nostdlib -Os -I. -Wl,--no-entry -Wl,-z,stack-size=16384 -
 libc は無く (`-nostdlib`)、エントリポイントも無い (フックを呼ぶのはファームウェア)。コンパイラが `memcpy`・`memset`
 を求めたら自分で定義する。文字列はポインタと長さで渡し、NUL 終端ではない。
 
-`fmrb.h` は手書きの C の層で、ほかの言語の薄い層に当たる (残りの 2 つを include する)。`FMRB_APP_SETUP();` の
+`fmrb.h` は手書きの C のラッパーで、ほかの言語の手書きのラッパーに当たる (残りの 2 つを include する)。`FMRB_APP_SETUP();` の
 1 行が上の 2 行と `memcpy`・`memset` の代わりになる。C の文字列を受け取る関数 (名前の終わりが `_s`。
 `fmrb_draw_text_s(FMRB_WINDOW, x, y, "hi", color, bg)`・`fmrb_file_write_s`・`fmrb_log_info_s`・
 `fmrb_app_name_s(buf, size)` など)、行を組み立てるテキストバッファ (`fmrb_text_t` と `fmrb_put`・`fmrb_put_int`
@@ -551,8 +551,8 @@ $(APP).app.wasm: $(SRCS) $(FMRB_SDK)/fmrb_boundary.h $(FMRB_SDK)/fmrb_sdk_versio
 
 Family mruby の開発用のツリーで行う (以下の `<fmruby-core>` はその中の `fmruby-core` ディレクトリ)。
 
-1. sim の `/app` にアプリを置く。Linux では `/app` は fmruby-core の `flash/app` ディレクトリそのもので、
-   置けばそのまま読まれる (イメージの作り直しは要らない)。その下のディレクトリがカテゴリになる。ここでは `mine`:
+1. sim の `/app` にアプリを置く。Linux では `/app` は fmruby-core の `flash/app` ディレクトリで、
+   置いたファイルが読まれる (イメージの作り直しは要らない)。その下のディレクトリがカテゴリになる。ここでは `mine`:
 
    ```
    mkdir -p <fmruby-core>/flash/app/mine
@@ -587,8 +587,8 @@ curl -T hello.app.toml "http://<device-ip>/fs/put?path=/app/mine/hello.app.toml"
 curl -X POST "http://<device-ip>/app/launch?path=/app/mine/hello.app.wasm"
 ```
 
-どれも JSON (`{"ok":true,...}`) で答える。起動の答えには `pid` も入る。`/fs/put` はディレクトリを作らない
-ので、カテゴリのディレクトリは最初に 1 回 `/fs/mkdir` で作る (既にあれば失敗するだけで害はない)。ビルドし
+どれも JSON (`{"ok":true,...}`) を返す。起動の応答には `pid` も入る。`/fs/put` はディレクトリを作らない
+ので、カテゴリのディレクトリは最初に 1 回 `/fs/mkdir` で作る (既にあればエラーが返るが、問題はない)。ビルドし
 直したら `.wasm` を put して起動し直す。止めるには `q`、閉じるボタン、または
 `curl -X POST "http://<device-ip>/app/kill?pid=<pid>"` を使う (動いているアプリの一覧は `GET /app/list`)。
 
@@ -600,19 +600,19 @@ ruby tools/fmrb_rd_fs.rb <device-ip> put hello.app.wasm /app/mine/hello.app.wasm
 ruby tools/fmrb_rd_launch.rb <device-ip> /app/mine/hello.app.wasm
 ```
 
-**開発用ビルド**のリモート操作には認証が無く、同じネットワークの誰でも使える。信頼できるネットワークでだけ
+**開発用ビルド**のリモート操作には認証が無く、同じネットワークの誰でも使える。信頼できるネットワークでのみ
 使うこと。開発用ビルドでは下の手順は要らない。
 
-#### リリースビルドでは: PC を一度登録する
+#### リリースビルドの場合: PC を登録する
 
-**リリースビルド**は、端末の上で許可した PC にだけ答える。端末ごとに一度だけ次を行う:
+**リリースビルド**は、端末で許可した PC からのリクエストだけを受け付ける。端末ごとに 1 回、次を行う:
 
 1. 端末で Config を開き、**システム**タブの**遠隔操作**の行を左右の矢印キーで進める。値は
    `オフ` → `オン` → `PCを登録 123456` → `登録取消 N PC` → `オフ` と巡る。最初は `オフ`。`オン` はすぐ効き、
    再起動しても残る。この行は WiFi が上がっているときだけ出る。
 2. 6 桁の番号が付いた `PCを登録` まで進める。新しい PC を受け付けるのは、行がこの番号を出している間だけ
-   (行を離れるか Config を閉じると止まる)。
-3. PC からその番号を送り、答えのトークンを控える:
+   (行を離れるか Config を閉じると終わる)。
+3. PC からその番号を送り、返ってきたトークンを控える:
 
    ```
    curl -X POST "http://<device-ip>/pair?code=<番号>"
@@ -632,21 +632,21 @@ ruby tools/fmrb_rd_launch.rb <device-ip> /app/mine/hello.app.wasm
 
 トークンは再起動の後も使える。登録済みの PC は、行が `オン` になっていれば通る。`オフ` にするとリモート操作は
 すぐ閉じる (開いている接続も切れる)。登録した PC をすべて取り消すには、行を `登録取消 N PC` まで進めて Save を
-押す。その後は登録し直す。上の Ruby の道具でも同じことができ、`ruby tools/fmrb_rd_fs.rb <device-ip> pair <番号>`
+押す。その後は登録し直す。上の Ruby のツールでも同じことができ、`ruby tools/fmrb_rd_fs.rb <device-ip> pair <番号>`
 を一度実行すれば、以降はトークンを自動で付けて送る。
 
 リリースビルドで書き込み (`/fs/put`・`/fs/mkdir`・`/fs/del`) ができるのは `/home`・`/app`・`/mnt/sd` の下だけ。
 `/app/mine/...` はそのまま使える。
 
-答えの JSON の `guard` に理由が入る (`{"ok":false,"guard":"closed",...}`)。
+応答の JSON の `guard` に理由が入る (`{"ok":false,"guard":"closed",...}`)。
 
-| 答え | 意味 | すること |
+| 応答 | 意味 | 対処 |
 |---|---|---|
 | 401 `closed` | 遠隔操作が `オフ` | 端末で `オン` にする |
-| 401 `no_token` / `bad_token` | トークンが無いか、端末の知らないトークン (取り消された・押し出された) | この PC を登録する |
-| 403 `closed` (`/pair` の答え) | 遠隔操作が `オフ` | `オン` にしてから `PCを登録` へ進める |
+| 401 `no_token` / `bad_token` | トークンが無いか、端末に登録されていないトークン (取り消された、または 5 台目の登録で消えた) | この PC を登録する |
+| 403 `closed` (`/pair` の応答) | 遠隔操作が `オフ` | `オン` にしてから `PCを登録` へ進める |
 | 403 `not_pairing` | 行が番号付きの `PCを登録` になっていない | 行を `PCを登録` まで進める |
-| 403 `wrong` | 番号が違う (答えに残りの回数が入る) | 画面の番号を確認する |
+| 403 `wrong` | 番号が違う (応答に残りの回数が入る) | 画面の番号を確認する |
 | 403 `locked` | 番号違いが 5 回になった | 行をいったん離れて戻る (または Config を開き直す)。新しい番号が出る |
 | 書き込みで 403 | `/home`・`/app`・`/mnt/sd` の外を指している | アプリは `/app` の下に置く |
 
@@ -659,7 +659,7 @@ ruby tools/fmrb_rd_launch.rb <device-ip> /app/mine/hello.app.wasm
 自分のアプリを動かすには:
 
 1. アプリの 2 つのファイルを、アプリの名前のフォルダに入れる: `hello/hello.app.wasm` と `hello/hello.app.toml`
-   (送って困るものが無ければプロジェクトのディレクトリのままでよい。Zig の `zig-out/bin` には両方がある)。
+   (ほかに送りたくないファイルが無ければ、プロジェクトのディレクトリも使える。Zig の `zig-out/bin` には両方がある)。
 2. ページを開き、デスクトップが出るまで待つ。画面の下の **Your files** の領域で **Add Folder...** からフォルダを
    選ぶか、フォルダをページのどこかにドロップする。一番上に `<名前>.app.toml` があるフォルダは
    `/app/usr/<フォルダ>/` (自分で足すアプリの場所) に入る。それ以外は `/home` に入る。**Files...** で
@@ -670,16 +670,16 @@ ruby tools/fmrb_rd_launch.rb <device-ip> /app/mine/hello.app.wasm
 
 ファイルはブラウザのストレージに残る (`/app/usr` と `/home` はページを読み直しても消えない。**Your files** の **Backup** で
 .tar に保存できる)。ビルドし直したら、もう一度フォルダを足すと新しいファイルで置き換わる。SDK より古い
-ブラウザ版は、自分に無い関数を使うアプリを理由つきで断る (8 章)。
+ブラウザ版では、ブラウザ版に無い関数を使うアプリは起動せず、理由が表示される (8 章)。
 
 ## 8. うまくいかないとき
 
 | 症状 | 原因と対処 |
 |---|---|
-| アプリの代わりに**エラーの Window** (`Error: <名前>`、クリックで閉じる) が出る | 読み込みの時点で断られたか、フックがトラップしたか、長く走りすぎた。理由は Window とログ (`wasm: [<名前>] <フック> stopped: <理由>`) に出る。そのアプリのフックはもう呼ばれない |
+| アプリの代わりに**エラーの Window** (`Error: <名前>`、クリックで閉じる) が出る | 読み込みの時点でエラーになったか、フックがトラップしたか、実行が長すぎた。理由は Window とログ (`wasm: [<名前>] <フック> stopped: <理由>`) に出る。そのアプリのフックはもう呼ばれない |
 | `on_update: Exception: instruction limit exceeded` | 1 回のフックの呼び出しで実行できるのは 500 万命令まで (ESP32-P4 で約 0.9 秒)。長い処理は複数回の `OnUpdate` に分ける |
 | `... Exception: unreachable` などのトラップ | たいていは Go の panic (範囲外の添字、nil、メモリ不足)。そのフックの処理を見直す。`LogInfo` を挟むと場所を絞れる |
-| `No on_create, on_update or on_event in ...` | 3 つのどれも export していないので、読み込みの時点で断られた。`fmrb` パッケージでビルドした TinyGo のアプリは必ず export するので、C などほかの言語向けの話 |
+| `No on_create, on_update or on_event in ...` | 3 つのどれも export していないので、読み込みの時点でエラーになった。`fmrb` パッケージでビルドした TinyGo のアプリは必ず export するので、C などほかの言語向けの話 |
 | `wasm: [<名前>] <フック> takes N and returns M values, expected ...` | フックのシグネチャが違う (古い SDK でビルドしたアプリ)。今の SDK でビルドし直す |
 | `on_event needs fmrb_event_buffer (the SDK's event buffer) or a stack pointer global (__stack_pointer) for its record` | 古い SDK でビルドしたアプリで、ファームウェアがイベントのレコードを置く場所が無い (最適化でスタックポインタが消えた小さいアプリ)。今の SDK でビルドし直す。`fmrb` パッケージは、ファームウェアがレコードを書き込む置き場 `fmrb_event_buffer` を export する (C のアプリはどれか 1 つのファイルに `FMRB_EVENT_BUFFER();` と書く) |
 | `imports fmrb.<名前>, which this firmware does not have ...: the app was built with SDK X.Y.Z, newer than this firmware; update the firmware` | ファームウェアに無い関数をアプリが使っている (SDK がファームウェアより新しい)。ファームウェアを更新するか、ファームウェアに合うバージョンの SDK でビルドする。`in another shape than this firmware's` は、シグネチャの変わった関数について同じこと。バージョンの代わりに `built with a newer SDK` と出るのは、`.wasm` がバージョンを持っていないとき (「SDK のバージョン」を参照) |
@@ -705,10 +705,10 @@ wasm: runtime ended (pool high mark N of 261608 bytes)                       # t
 ```
 
 **SDK のバージョン。** SDK のライブラリは、どの言語でも自分のバージョンを `.wasm` の custom section
-`fmrb.sdk` に入れる (中身は `0.1.0` のようなバージョンの文字列)。アプリの側ですることは無い。TinyGo のパッケージ、
+`fmrb.sdk` に入れる (中身は `0.1.0` のようなバージョンの文字列)。TinyGo のパッケージ、
 Rust の `app!` マクロ、Zig のモジュールは自動で入れ、C のアプリは `FMRB_SDK_VERSION_SECTION();` で入れる。
-ファームウェアは番号を比べない。ファームウェアに無い関数を import するアプリを断るときに、そのメッセージで
-示すためだけに読む。中身は `wasm-objdump -s -j fmrb.sdk hello.app.wasm` (wabt) か、SDK の checkout で
+ファームウェアは番号を比べない。ファームウェアに無い関数を import するアプリを起動できないときに、
+エラーのメッセージに表示する。中身は `wasm-objdump -s -j fmrb.sdk hello.app.wasm` (wabt) か、SDK の checkout で
 `ruby tools/check_bindings.rb hello.app.wasm` (import のチェックもする) で見られる。
 
 **メモリ。** アプリのリニアメモリは 64 KB のページ単位。TinyGo のアプリは 2 ページで始まり、確保に応じて

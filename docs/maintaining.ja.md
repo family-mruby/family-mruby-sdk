@@ -36,7 +36,7 @@ fmruby-core のジェネレータがそれをデータ (`boundary/boundary.json`
 ## .wasm の中の SDK のバージョン
 
 どの言語のライブラリも、`VERSION` をアプリの `.wasm` に custom section `fmrb.sdk` として入れる (中身は semver の
-文字列だけ)。どの言語にも custom section を作る仕組みが無いので、アセンブラの
+文字列)。どの言語にも custom section を作る仕組みが無いので、アセンブラの
 `.section .custom_section.fmrb.sdk,"",@` で作る (LLVM の wasm のオブジェクトの書き出しがこの名前の section を
 custom section にし、wasm-ld は `--strip-all` でも残す):
 
@@ -47,13 +47,13 @@ custom section にし、wasm-ld は `--strip-all` でも残す):
 | Zig | `zig/src/fmrb.zig`: トップレベルの `comptime { asm (...) }` |
 | C | `FMRB_SDK_VERSION_SECTION();` をアプリに 1 度 (`c/fmrb_sdk_version.h`) |
 
-ファームウェアは、アプリを断るときにメッセージで示すためだけに読む (「バージョン」の節)。`tools/check_bindings.rb` は
+ファームウェアは、アプリを起動できないときのメッセージに表示するために読む (「バージョン」の節)。`tools/check_bindings.rb` は
 アプリごとにこれを表示し、`--examples` ではサンプルが `VERSION` を持っていなければ落ちる。
 
 ## ビルドスクリプトの中身
 
 `<言語>/build.rb` は、このリポジトリのサンプルをビルドするもの (自分のアプリは getting_started.ja.md のとおり言語の
-道具でビルドする)。`.wasm` の隣に `.app.toml` が無ければサンプルのものをコピーする。
+ツールでビルドする)。`.wasm` の隣に `.app.toml` が無ければサンプルのものをコピーする。
 
 - TinyGo: `tinygo build -target=fmrb.json` (TinyGo は `~/toolchains/tinygo` にあればそれ、無ければ `PATH`。
   `TINYGO` で変えられる)。
@@ -85,8 +85,8 @@ ruby tools/check_bindings.rb
 ここにコピーする C のヘッダは、fmruby-core の `sdk/c/fmrb_boundary.h` と同じテンプレートから、説明文の日本語の
 半分を省いて書き出したもの (このリポジトリのソースを ASCII に保つため)。
 
-fmruby-core が Ruby のアプリにだけ出す関数 (`sig/` で `%a{fmrb.ruby}` の印が付いたもの。例: リモートシェルが使う
-`FmrbFile.secret_path?`) は、`boundary.json`・C のヘッダ・ABI の印から外れていて、SDK には来ない。SDK の関数の数が
+fmruby-core が Ruby のアプリにだけ提供する関数 (`sig/` で `%a{fmrb.ruby}` の注釈が付いたもの。例: リモートシェルが使う
+`FmrbFile.secret_path?`) は、`boundary.json`・C のヘッダ・ABI のハッシュに含まれず、SDK には入らない。SDK の関数の数が
 ファームウェアより少ないことがある。
 
 ## 言語を追加する
@@ -94,7 +94,7 @@ fmruby-core が Ruby のアプリにだけ出す関数 (`sig/` で `%a{fmrb.ruby
 `tools/templates/<言語>/` にテンプレートを置き、`tools/lib/boundary.rb` の `OUTPUTS` に並べ (名前と型の変換は
 `Go`・`Rust`・`Zig` と同じ形のモジュールを足す)、その上に手書きのラッパー・ビルドスクリプト・`tour`
 ([tour.md](tour.md) に従う) を書く。`tools/check_bindings.rb` が新しい生成物もほかと同じくチェックする。
-宣言を読み戻すチェック (`DECLS`) はテンプレートそのものの確認にもなる。
+宣言を読み戻すチェック (`DECLS`) はテンプレートの確認にもなる。
 
 ## バージョン
 
@@ -103,7 +103,7 @@ fmruby-core が Ruby のアプリにだけ出す関数 (`sig/` で `%a{fmrb.ruby
 
 - 破壊的変更: 古いアプリが使うかもしれない関数・レコード・フックが変わった・消えた (列挙型の番号の変更、
   イベントバッファの大きさの変更も)
-- 追加: 足しただけ
+- 追加: 関数・レコード・フックの追加だけがある
 - 変更なし: 境界が同じ (SDK だけの変更)
 
 | 変更 | 0.x の間 | 1.0.0 から |
@@ -116,9 +116,9 @@ fmruby-core が Ruby のアプリにだけ出す関数 (`sig/` で `%a{fmrb.ruby
 出すことはなく、境界を安定と決めたときに手で `VERSION` に書く。2 つの規則は `ruby tools/test_version.rb` で
 テストする。
 
-バージョンは `.wasm` に入って運ばれる (上の custom section `fmrb.sdk`)。ファームウェアは番号を比べない。
-起動の前に `.wasm` が import する関数をすべて調べ、自分に無い (またはシグネチャの違う) 関数を使うアプリを、
-その関数の名前とアプリの section のバージョンを示して断る。使う関数の一覧はほかのどこにも書かない (`.wasm` の
+バージョンは `.wasm` に入る (上の custom section `fmrb.sdk`)。ファームウェアは番号を比べない。
+起動の前に `.wasm` が import する関数をすべて調べ、ファームウェアに無い (またはシグネチャの違う) 関数を使うアプリは起動せず、
+その関数の名前とアプリの section のバージョンを表示する。使う関数の一覧はほかのどこにも書かない (`.wasm` の
 import セクションがその一覧)。`ruby tools/check_bindings.rb --against vX.Y.Z app.wasm` で、そのバージョンの
 ファームウェアで動くかを確認できる。
 
@@ -148,5 +148,5 @@ module の行と import が変わる。
    バージョン) を書き換えて再生成する。
 3. `ruby tools/check_bindings.rb --examples` (全言語のサンプルをビルドしてチェック)。対応する fmruby-core から
    ビルドしたファームウェアで動かす。
-4. `CHANGELOG.md` にその版の節を足す (2 の一覧から、足した物・変えた物)。
+4. `CHANGELOG.md` にそのバージョンの節を足す (2 の一覧から、追加と変更)。
 5. コミットし、`git tag vX.Y.Z` と `git tag tinygo/vX.Y.Z`、コミットと両方のタグを push する。
